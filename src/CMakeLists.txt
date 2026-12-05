@@ -61,8 +61,13 @@ ADD_EXECUTABLE(bibtexconv
    ${BISON_grammar_OUTPUTS}
    ${FLEX_scanner_OUTPUTS}
 )
-TARGET_INCLUDE_DIRECTORIES(bibtexconv PRIVATE ${CURL_INCLUDE_DIRS} ${OPENSSL_INCLUDE_DIR})
-TARGET_LINK_LIBRARIES(bibtexconv ${OPENSSL_CRYPTO_LIBRARY} ${CURL_LIBRARIES})
+TARGET_INCLUDE_DIRECTORIES(bibtexconv
+                           PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+                                   ${CURL_INCLUDE_DIRS}
+                                   ${OPENSSL_INCLUDE_DIR})
+TARGET_LINK_LIBRARIES(bibtexconv
+                      PRIVATE ${OPENSSL_CRYPTO_LIBRARY}
+                              ${CURL_LIBRARIES})
 INSTALL(TARGETS     bibtexconv RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 INSTALL(FILES       bibtexconv.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
 INSTALL(FILES       bibtexconv.bash-completion
@@ -125,3 +130,12 @@ INSTALL(PROGRAMS get-author-url
 #############################################################################
 
 ADD_SUBDIRECTORY(Images)
+
+
+#############################################################################
+#### TESTING                                                             ####
+#############################################################################
+
+IF (BUILD_TESTING)
+   ADD_SUBDIRECTORY(tests)
+ENDIF()
