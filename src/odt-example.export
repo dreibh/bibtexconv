@@ -95,7 +95,7 @@ template+ <text:p text:style-name="P1">
 # ***** Authors *************************************************************
 template+ <text:span text:style-name="T1">
 # Set mark with label:
-template+ \[<text:bookmark-start text:name="\%{label}"/>\%{anchor}<text:bookmark-end text:name="\%{label}"/>\][ ]
+template+ \[<text:bookmark-start text:name="%{label}"/>%{anchor}<text:bookmark-end text:name="%{label}"/>\][ ]
 
 # Begin of author loop:
 template+ %{begin-author-loop}
