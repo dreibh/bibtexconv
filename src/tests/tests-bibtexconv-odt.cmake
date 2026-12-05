@@ -74,6 +74,30 @@ ADD_CLI_TEST(
 )
 
 ADD_CLI_TEST(
+   NAME            bibtexconv-odt-corrupt-template
+   LABELS          bibtexconv-odt
+   COMMAND         "${TEST_BIN_DIR}/bibtexconv-odt"
+                   "${TESTDATA_DIR}/BrokenReferences.bib"
+                   "Output.odt"
+                   "${TESTDATA_DIR}/TestReferences.bib"
+                   "${EXAMPLES_DIR}/odt-example.export"
+   EXPECTED_EXIT   NONZERO
+   FORBIDDEN_FILES "Output.odt"
+)
+
+ADD_CLI_TEST(
+   NAME            bibtexconv-odt-missing-output-parent-dir
+   LABELS          bibtexconv-odt
+   COMMAND         "${TEST_BIN_DIR}/bibtexconv-odt"
+                   "${EXAMPLES_DIR}/ODT-Template.odt"
+                   "nonexistent-subdir/Output.odt"
+                   "${TESTDATA_DIR}/TestReferences.bib"
+                   "${EXAMPLES_DIR}/odt-example.export"
+   EXPECTED_EXIT   NONZERO
+   FORBIDDEN_FILES "nonexistent-subdir/Output.odt"
+)
+
+ADD_CLI_TEST(
    NAME            bibtexconv-odt-missing-bibtex
    LABELS          bibtexconv-odt
    COMMAND         "${TEST_BIN_DIR}/bibtexconv-odt"
@@ -141,6 +165,72 @@ ADD_CLI_TEST(
       "unpacked/content.xml" "//*[local-name()='body']"
    FILE_REGEX_CHECKS
       "unpacked/content.xml" "Dreibholz"
+)
+
+ADD_CLI_TEST(
+   NAME           bibtexconv-odt-unicode-references
+   LABELS         bibtexconv-odt
+   COMMAND        "${TEST_BIN_DIR}/bibtexconv-odt"
+                  "${EXAMPLES_DIR}/ODT-Template.odt"
+                  "UnicodePublications.odt"
+                  "${TESTDATA_DIR}/UnicodeAndMappingReferences.bib"
+                  "${EXAMPLES_DIR}/odt-example.export"
+   EXPECTED_FILES "UnicodePublications.odt"
+   UNPACK_ZIPS    "UnicodePublications.odt" "unpacked"
+   XMLLINT_FILES
+      "unpacked/content.xml"
+      "unpacked/styles.xml"
+      "unpacked/META-INF/manifest.xml"
+   XPATH_CHECKS
+      "unpacked/content.xml" "//*[local-name()='document-content']"
+      "unpacked/content.xml" "//*[local-name()='p']"
+   FILE_REGEX_CHECKS
+      "unpacked/content.xml" "Müller"
+      "unpacked/content.xml" "Tüxen"
+      "unpacked/content.xml" "Ødegård"
+      "unpacked/content.xml" "Lindström"
+)
+
+ADD_CLI_TEST(
+   NAME           bibtexconv-odt-paths-with-spaces
+   LABELS         bibtexconv-odt
+   STAGE_FILES
+      "${EXAMPLES_DIR}/ODT-Template.odt"
+      "${TESTDATA_DIR}/TestReferences.bib"
+      "${EXAMPLES_DIR}/odt-example.export"
+   RENAME_FILES
+      "ODT-Template.odt"   "Template With Spaces.odt"
+      "TestReferences.bib" "References With Spaces.bib"
+      "odt-example.export" "Export With Spaces.export"
+   COMMAND        "${TEST_BIN_DIR}/bibtexconv-odt"
+                  "Template With Spaces.odt"
+                  "Output With Spaces.odt"
+                  "References With Spaces.bib"
+                  "Export With Spaces.export"
+   EXPECTED_FILES "Output With Spaces.odt"
+   UNPACK_ZIPS    "Output With Spaces.odt" "unpacked"
+   XMLLINT_FILES
+      "unpacked/content.xml"
+      "unpacked/styles.xml"
+      "unpacked/META-INF/manifest.xml"
+)
+
+ADD_CLI_TEST(
+   NAME           bibtexconv-odt-rserpool-references
+   LABELS         bibtexconv-odt
+   COMMAND        "${TEST_BIN_DIR}/bibtexconv-odt"
+                  "${EXAMPLES_DIR}/ODT-Template.odt"
+                  "RSerPoolPublications.odt"
+                  "${EXAMPLES_DIR}/RSerPool.bib"
+                  "${EXAMPLES_DIR}/odt-example.export"
+   EXPECTED_FILES "RSerPoolPublications.odt"
+   UNPACK_ZIPS    "RSerPoolPublications.odt" "unpacked"
+   XMLLINT_FILES
+      "unpacked/content.xml"
+      "unpacked/styles.xml"
+      "unpacked/META-INF/manifest.xml"
+   FILE_REGEX_CHECKS
+      "unpacked/content.xml" "Reliable Server Pooling"
 )
 
 ADD_CLI_TEST(

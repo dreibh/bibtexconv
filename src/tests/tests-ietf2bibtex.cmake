@@ -89,6 +89,14 @@ ADD_CLI_TEST(
 )
 
 ADD_CLI_TEST(
+   NAME          ietf2bibtex-missing-authors-fix-arg
+   LABELS        ietf2bibtex
+   COMMAND       "${TEST_BIN_DIR}/ietf2bibtex" -a
+   EXPECTED_EXIT NONZERO
+   STDERR_REGEX  "ERROR:.*requires argument"
+)
+
+ADD_CLI_TEST(
    NAME          ietf2bibtex-unknown-document-type
    LABELS        ietf2bibtex
    COMMAND       "${TEST_BIN_DIR}/ietf2bibtex" --no-authors-fix-file INVALIDDOC123
@@ -97,9 +105,47 @@ ADD_CLI_TEST(
 )
 
 ADD_CLI_TEST(
+   NAME          ietf2bibtex-unknown-numeric-document
+   LABELS        ietf2bibtex
+   COMMAND       "${TEST_BIN_DIR}/ietf2bibtex" -n 5351
+   EXPECTED_EXIT NONZERO
+   STDERR_REGEX  "ERROR: Unknown document type 5351!"
+)
+
+ADD_CLI_TEST(
+   NAME          ietf2bibtex-unknown-nonnumeric-rfc
+   LABELS        ietf2bibtex
+   COMMAND       "${TEST_BIN_DIR}/ietf2bibtex" -n RFCxyz
+   EXPECTED_EXIT NONZERO
+   STDERR_REGEX  "ERROR: Unknown document type RFCxyz!"
+)
+
+ADD_CLI_TEST(
    NAME         ietf2bibtex-blacklisted-document
    LABELS       ietf2bibtex
    COMMAND      "${TEST_BIN_DIR}/ietf2bibtex" draft-ietf-rserpool-arch
+   STDERR_REGEX "NOTE: draft-ietf-rserpool-arch is blacklisted"
+)
+
+ADD_CLI_TEST(
+   NAME             ietf2bibtex-multiple-blacklisted-documents
+   LABELS           ietf2bibtex
+   COMMAND          "${TEST_BIN_DIR}/ietf2bibtex" -q
+                    draft-ahmed-lssctp
+                    draft-ietf-rserpool-mib
+   STDERR_REGEX
+      "NOTE: draft-ahmed-lssctp is blacklisted"
+      "NOTE: draft-ietf-rserpool-mib is blacklisted"
+   STDOUT_NOT_REGEX "@TechReport"
+)
+
+ADD_CLI_TEST(
+   NAME         ietf2bibtex-option-precedence-no-fix-overrides-file
+   LABELS       ietf2bibtex
+   COMMAND      "${TEST_BIN_DIR}/ietf2bibtex"
+                -a nonexistent-authors-fix.list
+                -n
+                draft-ietf-rserpool-arch
    STDERR_REGEX "NOTE: draft-ietf-rserpool-arch is blacklisted"
 )
 
@@ -121,6 +167,16 @@ ADD_CLI_TEST(
 )
 
 ADD_CLI_TEST(
+   NAME             ietf2bibtex-network-quiet-suppresses-progress
+   LABELS           ietf2bibtex network
+   RESOURCE_LOCK    ietf2bibtex-cache
+   COMMAND          "${TEST_BIN_DIR}/ietf2bibtex" -q -n RFC5351
+   OUTPUT_FILE      "RFC5351-quiet.bib"
+   EXPECTED_FILES   "RFC5351-quiet.bib"
+   STDERR_NOT_REGEX "(Fetching |Using cached |NOTE: Using authors fix file)"
+)
+
+ADD_CLI_TEST(
    NAME              ietf2bibtex-network-rfc5351-authors-fix
    LABELS            ietf2bibtex network
    RESOURCE_LOCK     ietf2bibtex-cache
@@ -132,6 +188,24 @@ ADD_CLI_TEST(
                      "--export-to-bibtex=RFC5351-reexported.bib" --non-interactive
    STDERR_REGEX      "NOTE: Using authors fix file"
    EXPECTED_FILES    "RFC5351-fixed.bib" "RFC5351-reexported.bib"
+)
+
+ADD_CLI_TEST(
+   NAME              ietf2bibtex-network-default-cwd-authors-fix
+   LABELS            ietf2bibtex network
+   RESOURCE_LOCK     ietf2bibtex-cache
+   STAGE_FILES       "${TESTDATA_DIR}/CustomAuthorsFix.list"
+   RENAME_FILES      "CustomAuthorsFix.list" "authors-fix.list"
+   COMMAND           "${TEST_BIN_DIR}/ietf2bibtex" -w RFC5351
+   OUTPUT_FILE       "RFC5351-cwd.bib"
+   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "RFC5351-cwd.bib"
+                     "--export-to-bibtex=RFC5351-cwd-checked.bib" --non-interactive
+   STDERR_REGEX
+      "NOTE: Using authors fix file authors-fix.list"
+      "Fix\\(authors-fix\\.list\\):"
+   EXPECTED_FILES    "RFC5351-cwd.bib" "RFC5351-cwd-checked.bib"
+   FILE_REGEX_CHECKS
+      "RFC5351-cwd.bib" "Dreibholz-CustomUTF8"
 )
 
 ADD_CLI_TEST(
@@ -164,6 +238,32 @@ ADD_CLI_TEST(
    FILE_REGEX_CHECKS
       "Draft.bib" "@TechReport\\{[ \t]*draft-dreibholz-rserpool-delay"
       "Draft.bib" "type[ \t]*=[ \t]*\"Internet Draft\""
+)
+
+ADD_CLI_TEST(
+   NAME              ietf2bibtex-network-versioned-internet-draft
+   LABELS            ietf2bibtex network
+   RESOURCE_LOCK     ietf2bibtex-cache
+   COMMAND           "${TEST_BIN_DIR}/ietf2bibtex" -q
+                     -a "${EXAMPLES_DIR}/authors-fix.list"
+                     draft-dreibholz-rserpool-delay-00
+   OUTPUT_FILE       "Draft00.bib"
+   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "Draft00.bib"
+                     "--export-to-bibtex=Draft00-checked.bib" --non-interactive
+   EXPECTED_FILES    "Draft00.bib" "Draft00-checked.bib"
+   FILE_REGEX_CHECKS
+      "Draft00.bib" "@TechReport\\{[ \t]*draft-dreibholz-rserpool-delay-00,"
+      "Draft00.bib" "type[ \t]*=[ \t]*\"Internet Draft\""
+)
+
+ADD_CLI_TEST(
+   NAME          ietf2bibtex-network-nonexistent-draft
+   LABELS        ietf2bibtex network
+   RESOURCE_LOCK ietf2bibtex-cache
+   COMMAND       "${TEST_BIN_DIR}/ietf2bibtex" -q -n
+                 draft-nonexistent-bibtexconv-test-00
+   EXPECTED_EXIT NONZERO
+   STDERR_REGEX  "ERROR: Failed to get XML information"
 )
 
 ADD_CLI_TEST(

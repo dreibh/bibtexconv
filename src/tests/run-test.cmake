@@ -33,8 +33,24 @@ ENDIF()
 IF (NOT DEFINED BIBTEXCONV_DIR)
    MESSAGE(FATAL_ERROR "BIBTEXCONV_DIR is not defined!")
 ENDIF()
+IF (NOT DEFINED BIBTEXCONV_BIN OR NOT EXISTS "${BIBTEXCONV_BIN}")
+   MESSAGE(FATAL_ERROR
+      "bibtexconv binary not found at '${BIBTEXCONV_BIN}'! "
+      "Build the project first (e.g. 'cmake --build .') before running ctest.")
+ENDIF()
 
 INCLUDE("${TEST_CONFIG}")
+
+# ====== Helper function ====================================================
+FUNCTION(RESOLVE_WORK_PATH OUT_VAR PATH_VAL)
+   IF ("${PATH_VAL}" STREQUAL "")
+      SET(${OUT_VAR} "" PARENT_SCOPE)
+   ELSEIF (IS_ABSOLUTE "${PATH_VAL}")
+      SET(${OUT_VAR} "${PATH_VAL}" PARENT_SCOPE)
+   ELSE()
+      SET(${OUT_VAR} "${WORK_DIR}/${PATH_VAL}" PARENT_SCOPE)
+   ENDIF()
+ENDFUNCTION()
 
 # ====== Prepare isolated working directory =================================
 FILE(REMOVE_RECURSE "${WORK_DIR}")
@@ -63,7 +79,7 @@ IF (NOT "${PAYLOAD_FILE}" STREQUAL "")
    STRING(TOUPPER "${PAYLOAD_MD5}" PAYLOAD_MD5_UPPER)
 ENDIF()
 
-# ====== Stage & configure input fixtures ===================================
+# ====== Stage, configure, rename & concatenate input fixtures ==============
 FOREACH(SRC_FILE IN LISTS STAGE_FILES)
    IF (NOT EXISTS "${SRC_FILE}")
       MESSAGE(FATAL_ERROR "[${TEST_NAME}] Missing staged file: ${SRC_FILE}")
@@ -80,16 +96,44 @@ FOREACH(SRC_TEMPLATE IN LISTS CONFIGURE_FILES)
    CONFIGURE_FILE("${SRC_TEMPLATE}" "${WORK_DIR}/${OUT_NAME}" @ONLY)
 ENDFOREACH()
 
-# ====== Helper functions ===================================================
-FUNCTION(RESOLVE_WORK_PATH OUT_VAR PATH_VAL)
-   IF ("${PATH_VAL}" STREQUAL "")
-      SET(${OUT_VAR} "" PARENT_SCOPE)
-   ELSEIF (IS_ABSOLUTE "${PATH_VAL}")
-      SET(${OUT_VAR} "${PATH_VAL}" PARENT_SCOPE)
-   ELSE()
-      SET(${OUT_VAR} "${WORK_DIR}/${PATH_VAL}" PARENT_SCOPE)
+LIST(LENGTH RENAME_FILES RENAME_LEN)
+IF (RENAME_LEN GREATER 0)
+   MATH(EXPR RENAME_LAST "${RENAME_LEN} - 1")
+   FOREACH(IDX RANGE 0 ${RENAME_LAST} 2)
+      MATH(EXPR DST_IDX "${IDX} + 1")
+      LIST(GET RENAME_FILES ${IDX}     SRC_REL)
+      LIST(GET RENAME_FILES ${DST_IDX} DST_REL)
+      IF (NOT EXISTS "${WORK_DIR}/${SRC_REL}")
+         MESSAGE(FATAL_ERROR "[${TEST_NAME}] File to rename does not exist: ${WORK_DIR}/${SRC_REL}")
+      ENDIF()
+      FILE(RENAME "${WORK_DIR}/${SRC_REL}" "${WORK_DIR}/${DST_REL}")
+   ENDFOREACH()
+ENDIF()
+
+LIST(LENGTH CONCAT_FILES CONCAT_LEN)
+IF (CONCAT_LEN GREATER 0)
+   MATH(EXPR CONCAT_REM "${CONCAT_LEN} % 3")
+   IF (NOT CONCAT_REM EQUAL 0)
+      MESSAGE(FATAL_ERROR "[${TEST_NAME}] CONCAT_FILES expects triples: <dest> <src1> <src2>!")
    ENDIF()
-ENDFUNCTION()
+   MATH(EXPR CONCAT_LAST "${CONCAT_LEN} - 1")
+   FOREACH(IDX RANGE 0 ${CONCAT_LAST} 3)
+      MATH(EXPR SRC1_IDX "${IDX} + 1")
+      MATH(EXPR SRC2_IDX "${IDX} + 2")
+      LIST(GET CONCAT_FILES ${IDX}      DEST_REL)
+      LIST(GET CONCAT_FILES ${SRC1_IDX} SRC1_REL)
+      LIST(GET CONCAT_FILES ${SRC2_IDX} SRC2_REL)
+      RESOLVE_WORK_PATH(DEST_FILE "${DEST_REL}")
+      RESOLVE_WORK_PATH(SRC1_FILE "${SRC1_REL}")
+      RESOLVE_WORK_PATH(SRC2_FILE "${SRC2_REL}")
+      FILE(READ "${SRC1_FILE}" PART1)
+      FILE(READ "${SRC2_FILE}" PART2)
+      FILE(WRITE "${DEST_FILE}" "${PART1}\n${PART2}\n")
+   ENDFOREACH()
+ENDIF()
+
+# ====== Command execution helper ===========================================
+SET(TEST_SKIPPED FALSE)
 
 FUNCTION(RUN_COMMAND_STEP STEP_LABEL CMD_VAR IN_FILE OUT_FILE EXP_EXIT OUT_STDOUT OUT_STDERR)
    RESOLVE_WORK_PATH(RESOLVED_IN  "${IN_FILE}")
@@ -124,10 +168,10 @@ FUNCTION(RUN_COMMAND_STEP STEP_LABEL CMD_VAR IN_FILE OUT_FILE EXP_EXIT OUT_STDOU
          "STDERR:\n${STEP_ERR}")
    ENDIF()
 
-   # Propagate CTest SKIP_RETURN_CODE 77 if a helper signals environment skip:
+   # Respect helper skip signal (exit 77):
    IF (STEP_RES EQUAL 77)
       MESSAGE(STATUS "[${TEST_NAME}] ${STEP_LABEL} skipped (exit 77): ${STEP_ERR}")
-      EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E false)
+      SET(TEST_SKIPPED TRUE PARENT_SCOPE)
       RETURN()
    ENDIF()
 
@@ -305,10 +349,28 @@ IF (COMMAND)
    STRING(APPEND ALL_STDERR "${ERR1}")
 ENDIF()
 
+IF (TEST_SKIPPED)
+   RETURN()
+ENDIF()
+
 IF (COMMAND_2)
    RUN_COMMAND_STEP("Step 2" COMMAND_2 "${INPUT_FILE_2}" "${OUTPUT_FILE_2}" "${EXPECTED_EXIT_2}" OUT2 ERR2)
    STRING(APPEND ALL_STDOUT "${OUT2}")
    STRING(APPEND ALL_STDERR "${ERR2}")
+ENDIF()
+
+IF (TEST_SKIPPED)
+   RETURN()
+ENDIF()
+
+IF (COMMAND_3)
+   RUN_COMMAND_STEP("Step 3" COMMAND_3 "${INPUT_FILE_3}" "${OUTPUT_FILE_3}" "${EXPECTED_EXIT_3}" OUT3 ERR3)
+   STRING(APPEND ALL_STDOUT "${OUT3}")
+   STRING(APPEND ALL_STDERR "${ERR3}")
+ENDIF()
+
+IF (TEST_SKIPPED)
+   RETURN()
 ENDIF()
 
 SET(ALL_OUTPUT "${ALL_STDOUT}\n${ALL_STDERR}")
@@ -319,6 +381,15 @@ FOREACH(RX IN LISTS OUTPUT_REGEX)
    IF (NOT "${ALL_OUTPUT}" MATCHES "${RX_EXPANDED}")
       MESSAGE(FATAL_ERROR
          "[${TEST_NAME}] Output did not match regex '${RX_EXPANDED}'!\n"
+         "STDOUT:\n${ALL_STDOUT}\nSTDERR:\n${ALL_STDERR}")
+   ENDIF()
+ENDFOREACH()
+
+FOREACH(RX IN LISTS OUTPUT_NOT_REGEX)
+   STRING(CONFIGURE "${RX}" RX_EXPANDED @ONLY)
+   IF ("${ALL_OUTPUT}" MATCHES "${RX_EXPANDED}")
+      MESSAGE(FATAL_ERROR
+         "[${TEST_NAME}] Output unexpectedly matched regex '${RX_EXPANDED}'!\n"
          "STDOUT:\n${ALL_STDOUT}\nSTDERR:\n${ALL_STDERR}")
    ENDIF()
 ENDFOREACH()
@@ -417,7 +488,7 @@ FOREACH(REL_XML IN LISTS XMLLINT_FILES)
    ENDIF()
 ENDFOREACH()
 
-# ====== Evaluate XPath assertions ==========================================
+# ====== Evaluate positive & negative XPath assertions ======================
 LIST(LENGTH XPATH_CHECKS XPATH_LEN)
 IF (XPATH_LEN GREATER 0)
    MATH(EXPR XPATH_LAST "${XPATH_LEN} - 1")
@@ -426,6 +497,9 @@ IF (XPATH_LEN GREATER 0)
       LIST(GET XPATH_CHECKS ${IDX}      REL_XML)
       LIST(GET XPATH_CHECKS ${EXPR_IDX} XPATH_EXPR)
       RESOLVE_WORK_PATH(XML_PATH "${REL_XML}")
+      IF (NOT EXISTS "${XML_PATH}")
+         MESSAGE(FATAL_ERROR "[${TEST_NAME}] XML file for XPath check missing: ${XML_PATH}")
+      ENDIF()
       PREPARE_OFFLINE_XML(CHECK_XML_PATH "${XML_PATH}")
       EXECUTE_PROCESS(
          COMMAND "${XMLLINT}" --nonet --xpath "${XPATH_EXPR}" "${CHECK_XML_PATH}"
@@ -437,6 +511,33 @@ IF (XPATH_LEN GREATER 0)
       IF (NOT XPATH_RES EQUAL 0 OR "${XPATH_OUT_STRIPPED}" STREQUAL "")
          MESSAGE(FATAL_ERROR
             "[${TEST_NAME}] XPath check failed on '${REL_XML}' for '${XPATH_EXPR}':\n${XPATH_ERR}")
+      ENDIF()
+   ENDFOREACH()
+ENDIF()
+
+LIST(LENGTH XPATH_NOT_CHECKS XPATH_NOT_LEN)
+IF (XPATH_NOT_LEN GREATER 0)
+   MATH(EXPR XPATH_NOT_LAST "${XPATH_NOT_LEN} - 1")
+   FOREACH(IDX RANGE 0 ${XPATH_NOT_LAST} 2)
+      MATH(EXPR EXPR_IDX "${IDX} + 1")
+      LIST(GET XPATH_NOT_CHECKS ${IDX}      REL_XML)
+      LIST(GET XPATH_NOT_CHECKS ${EXPR_IDX} XPATH_EXPR)
+      RESOLVE_WORK_PATH(XML_PATH "${REL_XML}")
+      IF (NOT EXISTS "${XML_PATH}")
+         MESSAGE(FATAL_ERROR "[${TEST_NAME}] XML file for negative XPath check missing: ${XML_PATH}")
+      ENDIF()
+      PREPARE_OFFLINE_XML(CHECK_XML_PATH "${XML_PATH}")
+      EXECUTE_PROCESS(
+         COMMAND "${XMLLINT}" --nonet --xpath "${XPATH_EXPR}" "${CHECK_XML_PATH}"
+         RESULT_VARIABLE XPATH_RES
+         OUTPUT_VARIABLE XPATH_OUT
+         ERROR_VARIABLE  XPATH_ERR
+      )
+      STRING(STRIP "${XPATH_OUT}" XPATH_OUT_STRIPPED)
+      IF (XPATH_RES EQUAL 0 AND NOT "${XPATH_OUT_STRIPPED}" STREQUAL "")
+         MESSAGE(FATAL_ERROR
+            "[${TEST_NAME}] Negative XPath check unexpectedly matched on '${REL_XML}' for '${XPATH_EXPR}':\n"
+            "${XPATH_OUT_STRIPPED}")
       ENDIF()
    ENDFOREACH()
 ENDIF()
@@ -472,6 +573,9 @@ IF (FNRX_LEN GREATER 0)
       LIST(GET FILE_NOT_REGEX_CHECKS ${RX_IDX} FILE_RX)
       STRING(CONFIGURE "${FILE_RX}" FILE_RX_EXPANDED @ONLY)
       RESOLVE_WORK_PATH(TARGET_FILE "${REL_FILE}")
+      IF (NOT EXISTS "${TARGET_FILE}")
+         MESSAGE(FATAL_ERROR "[${TEST_NAME}] File for negative regex check missing: ${TARGET_FILE}")
+      ENDIF()
       FILE(READ "${TARGET_FILE}" FILE_TEXT)
       IF ("${FILE_TEXT}" MATCHES "${FILE_RX_EXPANDED}")
          MESSAGE(FATAL_ERROR

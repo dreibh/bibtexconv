@@ -30,6 +30,7 @@
 # Contact: thomas.dreibholz@gmail.com
 
 import functools
+import getopt
 import http.server
 import os
 import subprocess
@@ -49,22 +50,61 @@ class QuietHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
       pass
 
 
+def write_valid_pdf(path: str) -> None:
+   objects = [
+      b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+      b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+      b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>\nendobj\n",
+   ]
+   out = bytearray(b"%PDF-1.4\n")
+   offsets: list[int] = []
+   for obj in objects:
+      offsets.append(len(out))
+      out.extend(obj)
+   xref_offset = len(out)
+   out.extend(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+   out.extend(b"0000000000 65535 f \n")
+   for off in offsets:
+      out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+   out.extend(
+      f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode("ascii")
+   )
+   parent = os.path.dirname(os.path.abspath(path))
+   if parent:
+      os.makedirs(parent, exist_ok=True)
+   with open(path, "wb") as f_pdf:
+      f_pdf.write(out)
+
+
 def main() -> int:
    if "--" not in sys.argv[1:]:
       sys.stderr.write(
-         "Usage: with-http-server.py <serve_dir> <template_in> <template_out> -- <cmd1...> [:: <cmd2...>]\n"
+         "Usage: with-http-server.py [--generate-pdf=FILE] <serve_dir> <template_in> <template_out> "
+         "-- <cmd1...> [:: <cmd2...>]\n"
       )
       return 1
 
    sep_index = sys.argv.index("--")
-   if sep_index != 4:
+   pre_args = sys.argv[1:sep_index]
+   raw_args = sys.argv[sep_index + 1:]
+
+   try:
+      opts, pos_args = getopt.gnu_getopt(pre_args, "", ["generate-pdf="])
+   except getopt.GetoptError as err:
+      sys.stderr.write(f"ERROR: {err}\n")
+      return 1
+
+   if len(pos_args) != 3:
       sys.stderr.write("ERROR: Expected <serve_dir> <template_in> <template_out> before '--'!\n")
       return 1
 
-   serve_dir = os.path.abspath(sys.argv[1])
-   template_in = sys.argv[2]
-   template_out = sys.argv[3]
-   raw_args = sys.argv[sep_index + 1:]
+   for opt, val in opts:
+      if opt == "--generate-pdf":
+         write_valid_pdf(val)
+
+   serve_dir = os.path.abspath(pos_args[0])
+   template_in = pos_args[1]
+   template_out = pos_args[2]
 
    commands: list[list[str]] = []
    current: list[str] = []
