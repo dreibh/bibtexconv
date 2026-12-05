@@ -50,6 +50,9 @@ for directory in %{_bindir} \
 done
 # ===========================================================================
 
+%check
+%ctest --label-exclude network
+
 %files
 %{_bindir}/bibtexconv
 %{_bindir}/bibtexconv-odt

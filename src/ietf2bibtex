@@ -105,7 +105,7 @@ def getMetadata(document : str) -> tuple[str,list[dict[str,str]]]:
 
    # ====== Find latest version =============================================
    if not re.match(r"^.*-[0-9][0-9]$", document):
-      if document[0:3] == "RFC":
+      if document[0:3].upper() == "RFC":
          datatrackerURL = datatrackerPrefix + document.lower() + "/bibtex/"
       else:
          datatrackerURL = datatrackerPrefix + document.lower() + "/99/bibtex/"

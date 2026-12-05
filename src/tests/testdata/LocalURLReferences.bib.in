@@ -1,0 +1,10 @@
+@TechReport{ LocalPaper2026,
+   author      = "Thomas Dreibholz",
+   title       = "{Offline Local URL Verification Fixture}",
+   type        = "Technical Report",
+   number      = "TR-2026-01",
+   year        = "2026",
+   institution = "SimulaMet",
+   url         = "@HTTP_SERVER_URL@/sample-paper.pdf",
+   language    = "english"
+}
