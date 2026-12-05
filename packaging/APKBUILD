@@ -12,9 +12,15 @@ makedepends="
 	cmake
 	curl-dev
 	flex
+	g++
 	gcc
 	ninja
 	openssl-dev
+"
+checkdepends="
+	bash
+	libxml2-utils
+	python3
 "
 subpackages="
 	$pkgname-ietf2bibtex:_ietf2bibtex:noarch
@@ -28,20 +34,26 @@ build() {
 	cd "$builddir"
 	cmake -B build -G Ninja \
 		-DCMAKE_INSTALL_PREFIX=/usr \
-		-DCMAKE_BUILD_TYPE=None .
+		-DCMAKE_BUILD_TYPE=None \
+		-DBUILD_TESTING="$(want_check && echo ON || echo OFF)" .
 	cmake --build build
+}
+
+check() {
+	cd "$builddir"
+	ctest --test-dir build --output-on-failure --label-exclude network
 }
 
 package() {
 	cd "$builddir"
 	DESTDIR="$pkgdir" cmake --install build
 
-	# Apply shebang fix for scripts matching Alpine's environment paths
+	# Apply shebang fix for scripts matching Alpine's environment paths:
 	for directory in usr/bin usr/share/doc/bibtexconv/examples ; do
 		if [ -d "$pkgdir/$directory" ]; then
 			find "$pkgdir/$directory" -type f -exec sed -i \
 				-e 's|^#!/usr/bin/env bash|#!/bin/bash|' \
-				-e 's|^#!/usr/bin/env python3|#!/bin/python3|' \
+				-e 's|^#!/usr/bin/env python3|#!/usr/bin/python3|' \
 				-e 's|^#!/usr/bin/env Rscript|#!/usr/bin/Rscript|' \
 				{} +
 		fi
@@ -55,7 +67,7 @@ _ietf2bibtex() {
 	mkdir -p "$subpkgdir/usr/bin"
 	mv "$pkgdir/usr/bin/ietf2bibtex" "$subpkgdir/usr/bin/"
 
-	# Captures the subpackage-specific text asset before the global 'doc' sweep
+	# Capture the subpackage-specific text asset before the global 'doc' sweep:
 	mkdir -p "$subpkgdir/usr/share/doc/bibtexconv/examples"
 	mv "$pkgdir/usr/share/doc/bibtexconv/examples/authors-fix.list" "$subpkgdir/usr/share/doc/bibtexconv/examples/"
 }

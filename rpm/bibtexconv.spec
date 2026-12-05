@@ -15,6 +15,11 @@ BuildRequires: bison
 BuildRequires: flex
 BuildRequires: openssl-devel
 BuildRequires: libcurl-devel
+BuildRequires: xmllint
+BuildRequires: file
+BuildRequires: poppler-utils
+BuildRequires: python3
+BuildRequires: zip
 Requires: file
 Requires: libcurl
 Requires: openssl-libs
@@ -86,7 +91,7 @@ done
 %package ietf2bibtex
 Summary: Create BibTeX entry for IETF document (RFC or Internet Draft)
 Requires: %{name} = %{version}-%{release}
-Requires: python3 >= 3.9
+Requires: python3
 Requires: python3-urllib3
 
 %description ietf2bibtex

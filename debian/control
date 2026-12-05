@@ -1,6 +1,5 @@
 Source: bibtexconv
 Section: tex
-Priority: optional
 Maintainer: Thomas Dreibholz <dreibh@simula.no>
 Homepage: https://www.nntb.no/~dreibh/bibtexconv/
 Vcs-Git: https://github.com/dreibh/bibtexconv.git
@@ -8,11 +7,15 @@ Vcs-Browser: https://github.com/dreibh/bibtexconv
 Build-Depends: bison,
                cmake,
                debhelper-compat (= 13),
+               file <!nocheck>,
                flex,
                libcurl4-openssl-dev,
-               libssl-dev
+               libssl-dev,
+               libxml2-utils <!nocheck>,
+               poppler-utils <!nocheck>,
+               python3:any <!nocheck>,
+               zip <!nocheck>
 Standards-Version: 4.7.4
-Rules-Requires-Root: no
 
 Package: bibtexconv
 Architecture: any
