@@ -29,6 +29,8 @@
 
 SET(HEX8 "[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]")
 SET(MD5_HEX_REGEX "${HEX8}${HEX8}${HEX8}${HEX8}")
+SET(AMP  "&")
+SET(NBSP "${AMP}nbsp;")
 
 
 # ====== CLI smoke & negative tests =========================================
@@ -343,6 +345,9 @@ ADD_CLI_TEST(
    FILE_REGEX_CHECKS
       "MyPublications.md" "Dreibholz"
       "MyPublications.md" "https?://"
+   FILE_NOT_REGEX_CHECKS
+      "MyPublications.md" "\\(,"
+      "MyPublications.md" "pages🇬🇧"
 )
 
 ADD_CLI_TEST(
@@ -360,6 +365,11 @@ ADD_CLI_TEST(
    XPATH_CHECKS
       "MyPublications1.html" "//*[local-name()='html']"
       "MyPublications1.html" "//*[local-name()='a' and @href]"
+   FILE_REGEX_CHECKS
+      "MyPublications1.html" "in English"
+   FILE_NOT_REGEX_CHECKS
+      "MyPublications1.html" "\\(,"
+      "MyPublications1.html" "pagesin "
 )
 
 ADD_CLI_TEST(
@@ -376,6 +386,11 @@ ADD_CLI_TEST(
    XPATH_CHECKS
       "MyPublications2.html" "//*[local-name()='html']"
       "MyPublications2.html" "//*[local-name()='a' and @href]"
+   FILE_REGEX_CHECKS
+      "MyPublications2.html" "in English"
+   FILE_NOT_REGEX_CHECKS
+      "MyPublications2.html" "\\(,"
+      "MyPublications2.html" "pagesin "
 )
 
 ADD_CLI_TEST(
@@ -431,10 +446,20 @@ ADD_CLI_TEST(
       "Unicode.yaml" "Ødegård"
       "Unicode.md"   "\\[Dreibholz, Thomas\\]\\(https?://"
       "Unicode.md"   "\\[Tüxen, Michael\\]\\(https?://"
-      "Unicode.md"   "Researcher"
+      "Unicode.md"   "Müller, Jane"
+      "Unicode.md"   "Researcher, Unmapped"
+      "Unicode.md"   "Ødegård, Søren; Lindström, Åsa and Côté, François"
+      "Unicode.md"   "\\(23${NBSP}pages, 🇬🇧\\)"
+      "Unicode.md"   "\\(15${NBSP}pages, 🇬🇧\\)"
+      "Unicode.md"   "\\(🇬🇧\\)"
+      "Unicode.txt"  "Ødegård, Søren@SEMICOLON@ Lindström, Åsa and Côté, François"
+      "Unicode.txt"  "===== YEAR 2024 ====="
    FILE_NOT_REGEX_CHECKS
-      "Unicode.md"   "\\[Unmapped Researcher\\]\\("
-      "Unicode.md"   "\\[Researcher, Unmapped\\]\\("
+      "Unicode.md"   "\\[Researcher"
+      "Unicode.md"   "\\[Ødegård"
+      "Unicode.md"   "\\(,"
+      "Unicode.md"   "pages🇬🇧"
+      "Unicode.txt"  "\" ,"
 )
 
 ADD_CLI_TEST(
@@ -458,6 +483,13 @@ ADD_CLI_TEST(
       "UnicodeWeb2.html" "//*[contains(., 'Lindstr')]"
    XPATH_NOT_CHECKS
       "UnicodeWeb2.html" "//*[local-name()='a' and contains(., 'Researcher')]"
+   FILE_REGEX_CHECKS
+      "UnicodeWeb2.html" "\\(23${NBSP}pages, in English\\)"
+      "UnicodeWeb2.html" "\\(15${NBSP}pages, in English\\)"
+      "UnicodeWeb2.html" "\\(in English\\)"
+   FILE_NOT_REGEX_CHECKS
+      "UnicodeWeb2.html" "\\(,"
+      "UnicodeWeb2.html" "pagesin "
 )
 
 # ====== Offline loopback URL check & local download mirroring ==============

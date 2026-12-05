@@ -16,7 +16,7 @@
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
+#
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -68,7 +68,7 @@ echo <meta name="Author" content="BibTeXConv" />\n
 echo <meta name="Description" content="List of Publications" />\n
 echo <meta name="Keywords" content="Publications" />\n
 echo <meta name="Classification" content="Publications" />\n
-echo <meta name="Viewport" content="width=device-width; initial-scale=1" />\n
+echo <meta name="viewport" content="width=device-width, initial-scale=1" />\n
 echo <link rel="stylesheet" href="https://www.nntb.no/~dreibh/stylesheet.css" type="text/css" />\n
 
 echo <script type="text/javascript" src="publication-list-treeview.js"></script>\n
@@ -112,9 +112,9 @@ template+ <p class=\"description\">
 template+ %{begin-author-loop}
 # Separator, for first/last/middle author:
 template+ [%{is-first-author?}|%{is-last-author?} and |; ]
-# Add the current author form the loop:
+# Add the current author from the loop:
 template+ [
-# First, try create link to author (via mapping "author-url") :
+# First, try to create link to author (via mapping "author-url"):
 template+ <a href="(%{author-family-name}[, %{author-given-name}]%{map:author-url})">
 template+ %{author-family-name}[, %{author-given-name}]
 template+ </a>
@@ -127,41 +127,55 @@ template+ %{end-author-loop}
 template+ :
 
 # ***** Title ***************************************************************
-template+ <span[ xml:lang="%{xml-language}" lang="%{xml-language}"]>
+template+ <span[ xml:lang="%{xml-language}"]>
 # If there is a URL, make a hyperlink, else only print the title:
 template+  [``<a[ type="%{url.mime}"] href="%{url}">%{title}</a>´´|``%{title}´´]
 template+ </span>
 
 # ****** Document details ***************************************************
-# The document details appear in braces ( ... ), if they are available.
-# Add opening parenthesis "(", if "url" or "language" are set:
-template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML} \(|%{language}%{is-not?} \(]
-
-# ------ Download -----------------------------------------------------------
+# The document details appear in parentheses ( ... ), if they are available.
+# Add opening parenthesis "(", if download info, pages, or language are set:
 template+ [
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML} \(|
+template+ %{numpages}%{is-not?} \(|
+template+ %{content-language}%{is-not?} \(|
+template+ %{language}%{is-not?} \(
+template+ ]
+
+# ------ Download & Pages ---------------------------------------------------
 # Only show file type and length for non-HTML types:
-template+ [%{url.type}%{is-not?HTML}
-template+ [<a type="%{url.mime}" href="%{url}">%{url.type}</a>]
+template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}
+template+ <a[ type="%{url.mime}"] href="%{url}">%{url.type}</a>
 template+ [, %{url.size.kib}~KiB]
 template+ ]
+# Separator between download info and number of pages:
+template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}[%{numpages}%{is-not?}, ]]
 # Use plural or singular for number of pages: "n pages", or just "1 page":
-template+ [(%{numpages}%{is-not?1}), %{numpages}~pages|, %{numpages}~page]
-template+ ]
+template+ [(%{numpages}%{is-not?1})%{numpages}~pages|%{numpages}~page]
+
 # ------ Language -----------------------------------------------------------
-template+ [%{url}%{is-not?}[%{language}%{is-not?}, ]]
+template+ [
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}[%{content-language}%{is-not?}, |%{language}%{is-not?}, ]|
+template+ %{numpages}%{is-not?}[%{content-language}%{is-not?}, |%{language}%{is-not?}, ]
+template+ ]
 template+ [
 template+ [%{content-language}|%{language}]%{is?german}auf Deutsch|
 template+ [%{content-language}|%{language}]%{is?ngerman}auf Deutsch|
 template+ [%{content-language}|%{language}]%{is?norsk}på norsk|
 template+ [%{content-language}|%{language}]%{is?chinese}in Chinese|
-template+ [%{content-language}|%{language}]%{is?french}au français|
+template+ [%{content-language}|%{language}]%{is?french}en français|
 template+ [%{content-language}|%{language}]%{is?english}in English|
 template+ in %{content-language}|
 template+ in %{language}
 template+ ]
 
-# Add closing parenthesis ")", if "url" or "language" are set:
-template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}\)|%{language}%{is-not?}\)]
+# Add closing parenthesis ")", if download info, pages, or language are set:
+template+ [
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}\)|
+template+ %{numpages}%{is-not?}\)|
+template+ %{content-language}%{is-not?}\)|
+template+ %{language}%{is-not?}\)
+template+ ]
 
 # ***** Bibliographic data of publication ***********************************
 template+ [, %{howpublished}]
@@ -192,7 +206,7 @@ template+ </div>
 
 # ***** Details block *******************************************************
 # A details block is to be added, if "keywords", "abstract", "url" or
-# "url-md5" exist:
+# "url.md5" exist:
 template+ [
 template+ [%{keywords}][%{abstract}][%{url}][%{url.md5}]%{is-not?}\n
 template+ <div class="publication-details-hiddenbox">

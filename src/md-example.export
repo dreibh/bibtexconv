@@ -16,7 +16,7 @@
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
+#
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -27,8 +27,7 @@
 #
 # Contact: thomas.dreibholz@gmail.com
 
-# Example for export to YAML, suitable for Debian metadata:
-# https://wiki.debian.org/UpstreamMetadata
+# Example for export to Markdown.
 
 
 # Select entries:
@@ -38,7 +37,7 @@ sort year/A month/D day/D title/A
 
 
 # ###########################################################################
-# #### Export to YAML                                                    ####
+# #### Export to Markdown                                                ####
 # ###########################################################################
 
 # ----- Encode strings in XML style, e.g. <, >, &, etc.----------------------
@@ -64,12 +63,11 @@ template+ [* ]
 template+ %{begin-author-loop}
 # Separator, for first/last/middle author:
 template+ [%{is-first-author?}|%{is-last-author?} and |; ]
-# Add the current author form the loop:
+# Add the current author from the loop:
 template+ [
-# First, try create link to author (via mapping "author-url") :
-template+ \[%{author-family-name}[, %{author-given-name}\]
+# First, try to create link to author (via mapping "author-url"):
+template+ \[%{author-family-name}[, %{author-given-name}]\]
 template+ \((%{author-family-name}[, %{author-given-name}]%{map:author-url})\)
-template+ ]
 # If there is no mapping, use plain text instead:
 template+ |
 template+ %{author-family-name}[, %{author-given-name}]
@@ -83,22 +81,31 @@ template+ :
 template+  [«\[%{title}\]\(%{url}\)»|«%{title}»]
 
 # ****** Document details ***************************************************
-# The document details appear in braces ( ... ), if they are available.
-# Add opening parenthesis "(", if "url" or "language" are set:
-template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML} \(|%{language}%{is-not?} \(]
-
-# ------ Download -----------------------------------------------------------
+# The document details appear in parentheses ( ... ), if they are available.
+# Add opening parenthesis "(", if download info, pages, or language are set:
 template+ [
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML} \(|
+template+ %{numpages}%{is-not?} \(|
+template+ %{content-language}%{is-not?} \(|
+template+ %{language}%{is-not?} \(
+template+ ]
+
+# ------ Download & Pages ---------------------------------------------------
 # Only show file type and length for non-HTML types:
-template+ [%{url.type}%{is-not?HTML}
-template+ [\[%{url.type}\]\(%{url}\)]
+template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}
+template+ \[%{url.type}\]\(%{url}\)
 template+ [, %{url.size.kib}~KiB]
 template+ ]
+# Separator between download info and number of pages:
+template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}[%{numpages}%{is-not?}, ]]
 # Use plural or singular for number of pages: "n pages", or just "1 page":
-template+ [(%{numpages}%{is-not?1}), %{numpages}~pages|, %{numpages}~page]
-template+ ]
+template+ [(%{numpages}%{is-not?1})%{numpages}~pages|%{numpages}~page]
+
 # ------ Language -----------------------------------------------------------
-template+ [%{url}%{is-not?}[%{language}%{is-not?}, ]]
+template+ [
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}[%{content-language}%{is-not?}, |%{language}%{is-not?}, ]|
+template+ %{numpages}%{is-not?}[%{content-language}%{is-not?}, |%{language}%{is-not?}, ]
+template+ ]
 template+ [
 template+ [%{content-language}|%{language}]%{is?german}🇩🇪|
 template+ [%{content-language}|%{language}]%{is?ngerman}🇩🇪|
@@ -110,8 +117,13 @@ template+ in %{content-language}|
 template+ in %{language}
 template+ ]
 
-# Add closing parenthesis ")", if "url" or "language" are set:
-template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}\)|%{language}%{is-not?}\)]
+# Add closing parenthesis ")", if download info, pages, or language are set:
+template+ [
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}\)|
+template+ %{numpages}%{is-not?}\)|
+template+ %{content-language}%{is-not?}\)|
+template+ %{language}%{is-not?}\)
+template+ ]
 
 # ***** Bibliographic data of publication ***********************************
 template+ [, %{howpublished}]

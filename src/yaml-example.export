@@ -16,7 +16,7 @@
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
+#
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -27,8 +27,9 @@
 #
 # Contact: thomas.dreibholz@gmail.com
 
-# Example for export to YAML, suitable for Debian metadata:
+# Example for export to YAML, suitable for Debian DEP-12 upstream metadata:
 # https://wiki.debian.org/UpstreamMetadata
+# https://dep-team.pages.debian.net/deps/dep12/
 
 
 # Select entries:
@@ -38,10 +39,13 @@ sort year/A month/D day/D title/A
 
 
 # ###########################################################################
-# #### Export to YAML                                                    ####
+# #### Export to YAML (DEP-12 / UMEGAYA)                                 ####
 # ###########################################################################
 
-monthNames jan feb mar apr may jun jul aug sep oct nov dec
+monthNames Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
+
+# ====== Before any citation is printed, print header =======================
+echo Reference:\n
 
 # ====== This is the printing template ======================================
 templatenew
@@ -50,36 +54,32 @@ templatenew
 # template+ \n
 
 # ***** Authors *************************************************************
-# Begin of author loop:
-template+ %{begin-author-loop}
-template+ [%{is-first-author?} - Author: |%{is-not-first-author?} and | and ][%{author-given-name} ]%{author-family-name}
-# End of author loop:
-template+ %{end-author-loop}
-template+ \n
+template+ %{begin-author-loop}[%{is-first-author?}  - Author: "| and ][%{author-given-name} ]%{author-family-name}[%{is-last-author?}"\n]%{end-author-loop}
 
-template+ [   Booktitle: %{booktitle}\n]
-# template+ [   Editor: %{editor}\n]
-template+ [   Journal: %{journal}\n]
-template+ [   Number: %{number}\n]
-template+ [   Pages: %{pages}\n]
-template+ [   Publisher: %{publisher}\n]
-template+ [   Title: %{title}\n]
-template+ [   Type: %{type}\n]
-template+ [   Volume: %{volume}\n]
+# ***** Bibliographic details ***********************************************
+template+ [    Booktitle: "%{booktitle}"\n]
+# template+ [    Editor: "%{editor}"\n]
+template+ [    Journal: "%{journal}"\n]
+template+ [    Number: "%{number}"\n]
+template+ [    Pages: "%{pages}"\n]
+template+ [    Publisher: "%{publisher}"\n]
+template+ [    Title: "%{title}"\n]
+# template+ [    Type: "%{type}"\n]
+template+ [    Volume: "%{volume}"\n]
 
-template+ [   ISBN: %{isbn}\n]
-template+ [   ISSN: %{issn}\n]
-template+ [   DOI: %{doi}\n]
+# ***** Identifiers *********************************************************
+template+ [    ISBN: "%{isbn}"\n]
+template+ [    ISSN: "%{issn}"\n]
+template+ [    DOI: "%{doi}"\n]
 
-template+ [   Year: %{year}\n]
-template+ [   Month: %{month-name}\n]
-template+ [   Day: %{day}\n]
+# ***** Date ****************************************************************
+template+ [    Year: %{year}\n]
+template+ [    Month: %{month-name}\n]
+template+ [    Day: %{day}\n]
 
-template+ [   URL: %{url}\n]
+# ***** Links (PDF -> Eprint, otherwise -> URL) *****************************
+template+ [%{url}%{is-not?}[%{url.type}%{is?PDF}    Eprint: "%{url}"\n|    URL: "%{url}"\n]]
 
-
-# ====== Before any citation is printed, print header =======================
-echo Reference:\n
 
 # ====== Finally, export all selected publications ==========================
 export

@@ -78,8 +78,7 @@ for test in test1 test2 test3 bibtex-example1 bibtex-example2 bibtex-example3 xm
       command="${RUN} ./bibtexconv ${bibTeXFile} -q --mapping=author-url:authors.list:Name:URL <${exportFile} >${outputFile}"
    elif [ "${test}" == "web-rserpool" ] ; then
       outputFile="${outputFile}.html"
-      # FIXME! ${bibTeXFile}
-      command="${RUN} ./bibtexconv RSerPool.bib <${exportFile} >${outputFile}"
+      command="${RUN} ./bibtexconv RSerPool.bib --mapping=author-url:authors.list:Name:URL <${exportFile} >${outputFile}"
    else
       if [[ "${test}" =~ ^odt- ]] ; then
          outputFile="${outputFile}.xml"
