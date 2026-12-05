@@ -243,7 +243,7 @@ brew trust dreibh/tap
 Then, install BibTeXConv:
 
 ```bash
-brew install bibtexconv
+brew install dreibh/tap/bibtexconv
 ```
 
 
