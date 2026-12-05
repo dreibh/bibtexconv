@@ -185,10 +185,14 @@ ADD_CLI_TEST(
       "unpacked/content.xml" "//*[local-name()='document-content']"
       "unpacked/content.xml" "//*[local-name()='p']"
    FILE_REGEX_CHECKS
-      "unpacked/content.xml" "Müller"
-      "unpacked/content.xml" "Tüxen"
-      "unpacked/content.xml" "Ødegård"
-      "unpacked/content.xml" "Lindström"
+      "unpacked/content.xml" "Müller, Jane and Researcher, Unmapped"
+      "unpacked/content.xml" "Ødegård, Søren@SEMICOLON@ Lindström, Åsa and Côté, François"
+      "unpacked/content.xml" "\\(23@ODT_NBSP@pages, 🇬🇧\\)"
+      "unpacked/content.xml" "\\(15@ODT_NBSP@pages, 🇬🇧\\)"
+      "unpacked/content.xml" "\\(🇬🇧\\)"
+   FILE_NOT_REGEX_CHECKS
+      "unpacked/content.xml" "\\(,"
+      "unpacked/content.xml" "pages🇬🇧"
 )
 
 ADD_CLI_TEST(
@@ -231,6 +235,9 @@ ADD_CLI_TEST(
       "unpacked/META-INF/manifest.xml"
    FILE_REGEX_CHECKS
       "unpacked/content.xml" "Reliable Server Pooling"
+   FILE_NOT_REGEX_CHECKS
+      "unpacked/content.xml" "\\(,"
+      "unpacked/content.xml" "pages🇬🇧"
 )
 
 ADD_CLI_TEST(
@@ -252,4 +259,7 @@ ADD_CLI_TEST(
       "unpacked/content.xml" "//*[local-name()='body']"
    FILE_REGEX_CHECKS
       "unpacked/content.xml" "Dreibholz"
+   FILE_NOT_REGEX_CHECKS
+      "unpacked/content.xml" "\\(,"
+      "unpacked/content.xml" "pages🇬🇧"
 )

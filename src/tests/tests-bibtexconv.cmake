@@ -29,8 +29,6 @@
 
 SET(HEX8 "[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]")
 SET(MD5_HEX_REGEX "${HEX8}${HEX8}${HEX8}${HEX8}")
-SET(AMP  "&")
-SET(NBSP "${AMP}nbsp;")
 
 
 # ====== CLI smoke & negative tests =========================================
@@ -169,21 +167,21 @@ ADD_CLI_TEST(
    NAME         bibtexconv-invalid-isbn10
    LABELS       bibtexconv
    COMMAND      "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/InvalidISBN10.bib" --non-interactive
-   STDERR_REGEX "WARNING: Entry BadISBN10Entry2026 has invalid ISBN-10 in \"isbn\" section \\(isbn=0-306-40615-9; checksum=2\\)"
+   STDERR_REGEX "WARNING: Entry BadISBN10Entry2026 has invalid ISBN-10 in \"isbn\" section \\(isbn=0-306-40615-9@SEMICOLON@ checksum=2\\)"
 )
 
 ADD_CLI_TEST(
    NAME         bibtexconv-invalid-isbn13
    LABELS       bibtexconv
    COMMAND      "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/InvalidISBN13.bib" --non-interactive
-   STDERR_REGEX "WARNING: Entry BadISBN13Entry2026 has invalid ISBN-13 in \"isbn\" section \\(isbn=978-0-306-40615-0; checksum=7\\)"
+   STDERR_REGEX "WARNING: Entry BadISBN13Entry2026 has invalid ISBN-13 in \"isbn\" section \\(isbn=978-0-306-40615-0@SEMICOLON@ checksum=7\\)"
 )
 
 ADD_CLI_TEST(
    NAME         bibtexconv-invalid-issn
    LABELS       bibtexconv
    COMMAND      "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/InvalidISSN.bib" --non-interactive
-   STDERR_REGEX "WARNING: Entry BadISSNEntry2026 has invalid ISSN.* in \"issn\" section \\(issn=2070-1729; checksum=1\\)"
+   STDERR_REGEX "WARNING: Entry BadISSNEntry2026 has invalid ISSN.* in \"issn\" section \\(issn=2070-1729@SEMICOLON@ checksum=1\\)"
 )
 
 # ====== BibTeX parsing & lossless round-trip tests =========================
@@ -321,6 +319,8 @@ ADD_CLI_TEST(
    OUTPUT_FILE       "MyPublications.txt"
    EXPECTED_FILES    "MyPublications.txt"
    FILE_REGEX_CHECKS "MyPublications.txt" "Dreibholz"
+   FILE_NOT_REGEX_CHECKS
+      "MyPublications.txt" "\" ,"
 )
 
 ADD_CLI_TEST(
@@ -330,7 +330,9 @@ ADD_CLI_TEST(
    INPUT_FILE        "${EXAMPLES_DIR}/yaml-example.export"
    OUTPUT_FILE       "MyPublications.yaml"
    EXPECTED_FILES    "MyPublications.yaml"
-   FILE_REGEX_CHECKS "MyPublications.yaml" "Dreibholz"
+   FILE_REGEX_CHECKS
+      "MyPublications.yaml" "^Reference:"
+      "MyPublications.yaml" "  - Author: \".*Dreibholz"
 )
 
 ADD_CLI_TEST(
@@ -396,10 +398,7 @@ ADD_CLI_TEST(
 ADD_CLI_TEST(
    NAME           bibtexconv-export-web-rserpool
    LABELS         bibtexconv
-   STAGE_FILES
-      "${EXAMPLES_DIR}/authors.list"
-      "${EXAMPLES_DIR}/get-author-url"
-      "${EXAMPLES_DIR}/publication-list-treeview.js"
+   STAGE_FILES    "${EXAMPLES_DIR}/publication-list-treeview.js"
    COMMAND        "$<TARGET_FILE:bibtexconv>" "${EXAMPLES_DIR}/RSerPool.bib"
                   "--mapping=author-url:${EXAMPLES_DIR}/authors.list:Name:URL"
                   --quiet
@@ -407,7 +406,14 @@ ADD_CLI_TEST(
    OUTPUT_FILE    "RSerPool.html"
    EXPECTED_FILES "RSerPool.html"
    XMLLINT_FILES  "RSerPool.html"
-   XPATH_CHECKS   "RSerPool.html" "//*[local-name()='html']"
+   XPATH_CHECKS
+      "RSerPool.html" "//*[local-name()='html']"
+      "RSerPool.html" "//*[local-name()='a' and @href]"
+   FILE_REGEX_CHECKS
+      "RSerPool.html" "@NBSP@KiB, in English\\)"
+   FILE_NOT_REGEX_CHECKS
+      "RSerPool.html" "\\(,"
+      "RSerPool.html" "pagesin "
 )
 
 ADD_CLI_TEST(
@@ -419,6 +425,9 @@ ADD_CLI_TEST(
    EXPECTED_FILES "content.xml"
    XMLLINT_FILES  "content.xml"
    XPATH_CHECKS   "content.xml" "//*[local-name()='document-content']"
+   FILE_NOT_REGEX_CHECKS
+      "content.xml" "\\(,"
+      "content.xml" "pages🇬🇧"
 )
 
 # ====== Unicode, LaTeX accents & author mapping fallback checks ============
@@ -440,26 +449,24 @@ ADD_CLI_TEST(
    FILE_REGEX_CHECKS
       "Unicode.txt"  "Müller"
       "Unicode.txt"  "Tüxen"
-      "Unicode.txt"  "Ødegård"
-      "Unicode.txt"  "Lindström"
+      "Unicode.txt"  "Ødegård, Søren@SEMICOLON@ Lindström, Åsa and Côté, François"
+      "Unicode.txt"  "===== YEAR 2024 ====="
       "Unicode.yaml" "Müller"
       "Unicode.yaml" "Ødegård"
       "Unicode.md"   "\\[Dreibholz, Thomas\\]\\(https?://"
       "Unicode.md"   "\\[Tüxen, Michael\\]\\(https?://"
       "Unicode.md"   "Müller, Jane"
       "Unicode.md"   "Researcher, Unmapped"
-      "Unicode.md"   "Ødegård, Søren; Lindström, Åsa and Côté, François"
-      "Unicode.md"   "\\(23${NBSP}pages, 🇬🇧\\)"
-      "Unicode.md"   "\\(15${NBSP}pages, 🇬🇧\\)"
+      "Unicode.md"   "Ødegård, Søren@SEMICOLON@ Lindström, Åsa and Côté, François"
+      "Unicode.md"   "\\(23@NBSP@pages, 🇬🇧\\)"
+      "Unicode.md"   "\\(15@NBSP@pages, 🇬🇧\\)"
       "Unicode.md"   "\\(🇬🇧\\)"
-      "Unicode.txt"  "Ødegård, Søren@SEMICOLON@ Lindström, Åsa and Côté, François"
-      "Unicode.txt"  "===== YEAR 2024 ====="
    FILE_NOT_REGEX_CHECKS
+      "Unicode.txt"  "\" ,"
       "Unicode.md"   "\\[Researcher"
       "Unicode.md"   "\\[Ødegård"
       "Unicode.md"   "\\(,"
       "Unicode.md"   "pages🇬🇧"
-      "Unicode.txt"  "\" ,"
 )
 
 ADD_CLI_TEST(
@@ -484,8 +491,8 @@ ADD_CLI_TEST(
    XPATH_NOT_CHECKS
       "UnicodeWeb2.html" "//*[local-name()='a' and contains(., 'Researcher')]"
    FILE_REGEX_CHECKS
-      "UnicodeWeb2.html" "\\(23${NBSP}pages, in English\\)"
-      "UnicodeWeb2.html" "\\(15${NBSP}pages, in English\\)"
+      "UnicodeWeb2.html" "\\(23@NBSP@pages, in English\\)"
+      "UnicodeWeb2.html" "\\(15@NBSP@pages, in English\\)"
       "UnicodeWeb2.html" "\\(in English\\)"
    FILE_NOT_REGEX_CHECKS
       "UnicodeWeb2.html" "\\(,"
