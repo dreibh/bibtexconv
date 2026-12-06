@@ -43,14 +43,14 @@ if sys.version_info < (3, 9):
    sys.stderr.write("ERROR: " + sys.argv[0] + " requires Python 3.9 or later!\n")
    sys.exit(1)
 
-from typing import Final, BinaryIO, TextIO, Sequence
+from typing import Final, BinaryIO, Optional, TextIO, Sequence
 
 
 datatrackerPrefix : Final[str] = "https://datatracker.ietf.org/doc/"
 draftPrefix       : Final[str] = "https://bib.ietf.org/public/rfc/bibxml3/reference.I-D."
 rfcPrefix         : Final[str] = "https://bib.ietf.org/public/rfc/bibxml/reference.RFC."
-verboseMode       : bool       = True
-authorsFixFile    : str | None = "DEFAULT"
+verboseMode       : bool          = True
+authorsFixFile    : Optional[str] = "DEFAULT"
 
 
 # Documents where meta-information XML is wrong:
@@ -114,8 +114,8 @@ def getMetadata(document : str) -> tuple[str,list[dict[str,str]]]:
       numberRE : Final[re.Pattern[str]] = re.compile(r"^(number[ \t]*=[ \t]*\{)([^ ]*)-([0-9]+)\},$")
       authorRE : Final[re.Pattern[str]] = re.compile(r"^([ \t]*author[ \t]*=[ \t]*{)(.*)(})")
       for line in datatrackerStatus:
-         lineStr : str                  = line.decode("utf-8").strip()
-         match   : re.Match[str] | None = numberRE.match(lineStr)
+         lineStr : str                     = line.decode("utf-8").strip()
+         match   : Optional[re.Match[str]] = numberRE.match(lineStr)
          if match is not None:
             name           = match.group(2)
             lastestVersion = match.group(3)
@@ -159,11 +159,11 @@ def getBibTeXForIETFDocument(document : str) -> None:
          sys.stderr.write("NOTE: " + document + " is blacklisted due to bad metadata in XML file. Skipping.\n")
          return
 
-   issn               : str | None          = None
-   documentType       : str | None          = None
-   number             : str | None          = None
-   institution        : str | None          = None
-   note               : str | None          = None
+   issn               : Optional[str]       = None
+   documentType       : Optional[str]       = None
+   number             : Optional[str]       = None
+   institution        : Optional[str]       = None
+   note               : Optional[str]       = None
    language           : str                 = "english"
    authorList         : xml.dom.minicompat.NodeList[xml.dom.minidom.Element] = xml.dom.minicompat.NodeList()
    authorRegExpList   : list[str]           = [ ]
@@ -172,7 +172,7 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
    # ====== Get information from BibTeX file ================================
    url   : str = ""
-   match : re.Match[str] | None = re.match(r"^draft-(.*)$", document)
+   match : Optional[re.Match[str]] = re.match(r"^draft-(.*)$", document)
    if match is not None:
       url, unsortedAuthorList = getMetadata(document)
       documentType = "Internet Draft"
@@ -276,7 +276,7 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
    # ------ Get title -------------------------------------------------------
    titleList = xmlDocument.getElementsByTagName("title")
-   title : str | None = None
+   title : Optional[str] = None
    if isinstance(titleList[0].childNodes[0], xml.dom.minidom.Text):
       title = titleList[0].childNodes[0].data
       assert title is not None
@@ -285,9 +285,9 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
    # ------ Get type --------------------------------------------------------
    seriesInfoList = xmlDocument.getElementsByTagName("seriesInfo")
-   series : str | None = None
-   name   : str | None = None
-   doi    : str | None = None
+   series : Optional[str] = None
+   name   : Optional[str] = None
+   doi    : Optional[str] = None
    for seriesInfo in seriesInfoList:
       if seriesInfo.attributes["name"].value in ["RFC", "Internet-Draft"]:
          series = seriesInfo.attributes["name"].value
@@ -315,7 +315,7 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
    # ------ Get abstract ----------------------------------------------------
    abstractList = xmlDocument.getElementsByTagName("t")
-   abstract : str | None = None
+   abstract : Optional[str] = None
    try:
       if isinstance(abstractList[0].childNodes[0], xml.dom.minidom.Text):
          abstract = abstractList[0].childNodes[0].data
