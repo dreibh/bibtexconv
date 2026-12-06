@@ -27,6 +27,8 @@
 #
 # Contact: thomas.dreibholz@gmail.com
 
+CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
+
 IF (NOT DEFINED TEST_CONFIG OR NOT EXISTS "${TEST_CONFIG}")
    MESSAGE(FATAL_ERROR "TEST_CONFIG is missing or does not exist: '${TEST_CONFIG}'")
 ENDIF()
