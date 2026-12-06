@@ -986,7 +986,7 @@ std::string PublicationSet::applyTemplate(Node*                           public
             if(hasPrefix(action, "url-size-", type)) {
                fputs("WARNING: url-size-* is deprecated, use url.size.* instead!\n", stderr);
             }
-            std::transform(type.begin(), type.end(), type.end(),
+            std::transform(type.begin(), type.end(), type.begin(),
                            [](unsigned char c){ return (char)std::tolower(c); });
             child = findChildNode(publication, "url.size");
             if( (child) && (atoll(child->value.c_str()) != 0) ) {
