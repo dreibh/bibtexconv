@@ -31,7 +31,7 @@ SET(HEX8 "[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9
 SET(MD5_HEX_REGEX "${HEX8}${HEX8}${HEX8}${HEX8}")
 
 
-# ====== CLI smoke & negative tests =========================================
+# ====== CLI help (--help) ==================================================
 ADD_CLI_TEST(
    NAME         bibtexconv-help
    LABELS       bibtexconv
@@ -39,6 +39,7 @@ ADD_CLI_TEST(
    OUTPUT_REGEX "Usage:"
 )
 
+# ====== CLI help (-h) ======================================================
 ADD_CLI_TEST(
    NAME         bibtexconv-help-short
    LABELS       bibtexconv
@@ -46,6 +47,7 @@ ADD_CLI_TEST(
    OUTPUT_REGEX "Usage:"
 )
 
+# ====== CLI version (--version) ============================================
 ADD_CLI_TEST(
    NAME         bibtexconv-version
    LABELS       bibtexconv
@@ -53,6 +55,7 @@ ADD_CLI_TEST(
    STDOUT_REGEX "${PROJECT_VERSION_MAJOR}\\.${PROJECT_VERSION_MINOR}\\.${PROJECT_VERSION_PATCH}"
 )
 
+# ====== CLI version (-v) ===================================================
 ADD_CLI_TEST(
    NAME         bibtexconv-version-short
    LABELS       bibtexconv
@@ -60,6 +63,7 @@ ADD_CLI_TEST(
    STDOUT_REGEX "${PROJECT_VERSION_MAJOR}\\.${PROJECT_VERSION_MINOR}\\.${PROJECT_VERSION_PATCH}"
 )
 
+# ====== Missing CLI arguments ==============================================
 ADD_CLI_TEST(
    NAME          bibtexconv-no-args
    LABELS        bibtexconv
@@ -67,6 +71,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Invalid CLI option =================================================
 ADD_CLI_TEST(
    NAME          bibtexconv-invalid-option
    LABELS        bibtexconv
@@ -74,6 +79,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Nonexistent BibTeX input file ======================================
 ADD_CLI_TEST(
    NAME          bibtexconv-missing-input
    LABELS        bibtexconv
@@ -81,6 +87,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Malformed BibTeX syntax ============================================
 ADD_CLI_TEST(
    NAME          bibtexconv-broken-bibtex
    LABELS        bibtexconv
@@ -88,6 +95,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Malformed BibTeX (missing comma between fields) ====================
 ADD_CLI_TEST(
    NAME          bibtexconv-broken-missing-comma
    LABELS        bibtexconv
@@ -95,6 +103,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Malformed BibTeX (unclosed brace) ==================================
 ADD_CLI_TEST(
    NAME          bibtexconv-broken-unclosed-brace
    LABELS        bibtexconv
@@ -102,6 +111,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Invalid command in interactive export script =======================
 ADD_CLI_TEST(
    NAME          bibtexconv-broken-export-script
    LABELS        bibtexconv
@@ -110,6 +120,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Missing cited publication key in export script =====================
 ADD_CLI_TEST(
    NAME          bibtexconv-missing-cited-publication
    LABELS        bibtexconv
@@ -119,6 +130,7 @@ ADD_CLI_TEST(
    STDERR_REGEX  "ERROR: Publication 'Globecom2010' not found!"
 )
 
+# ====== Nonexistent mapping file ===========================================
 ADD_CLI_TEST(
    NAME          bibtexconv-missing-mapping-file
    LABELS        bibtexconv
@@ -128,6 +140,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Malformed --mapping argument syntax ================================
 ADD_CLI_TEST(
    NAME          bibtexconv-invalid-mapping-syntax
    LABELS        bibtexconv
@@ -137,6 +150,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
+# ====== Nonexistent key column in mapping file =============================
 ADD_CLI_TEST(
    NAME          bibtexconv-invalid-mapping-column
    LABELS        bibtexconv
@@ -146,7 +160,7 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
 )
 
-# ====== ISBN-10, ISBN-13 & ISSN checksum validation tests ==================
+# ====== Valid ISBN-10, ISBN-13 and ISSN checksums (including X) ============
 ADD_CLI_TEST(
    NAME              bibtexconv-valid-isbn-issn-x
    LABELS            bibtexconv
@@ -163,6 +177,7 @@ ADD_CLI_TEST(
       "pass1.bib" "1050-124X"
 )
 
+# ====== Invalid ISBN-10 checksum warning ===================================
 ADD_CLI_TEST(
    NAME         bibtexconv-invalid-isbn10
    LABELS       bibtexconv
@@ -170,6 +185,7 @@ ADD_CLI_TEST(
    STDERR_REGEX "WARNING: Entry BadISBN10Entry2026 has invalid ISBN-10 in \"isbn\" section \\(isbn=0-306-40615-9@SEMICOLON@ checksum=2\\)"
 )
 
+# ====== Invalid ISBN-13 checksum warning ===================================
 ADD_CLI_TEST(
    NAME         bibtexconv-invalid-isbn13
    LABELS       bibtexconv
@@ -177,6 +193,7 @@ ADD_CLI_TEST(
    STDERR_REGEX "WARNING: Entry BadISBN13Entry2026 has invalid ISBN-13 in \"isbn\" section \\(isbn=978-0-306-40615-0@SEMICOLON@ checksum=7\\)"
 )
 
+# ====== Invalid ISSN checksum warning ======================================
 ADD_CLI_TEST(
    NAME         bibtexconv-invalid-issn
    LABELS       bibtexconv
@@ -184,7 +201,7 @@ ADD_CLI_TEST(
    STDERR_REGEX "WARNING: Entry BadISSNEntry2026 has invalid ISSN.* in \"issn\" section \\(issn=2070-1729@SEMICOLON@ checksum=1\\)"
 )
 
-# ====== BibTeX parsing & lossless round-trip tests =========================
+# ====== Lossless BibTeX round-trip (TestReferences.bib) ====================
 ADD_CLI_TEST(
    NAME              bibtexconv-roundtrip-test-references
    LABELS            bibtexconv
@@ -202,6 +219,7 @@ ADD_CLI_TEST(
       "pass1.bib" "2070-1721"
 )
 
+# ====== Lossless BibTeX round-trip (ExampleReferences.bib) =================
 ADD_CLI_TEST(
    NAME              bibtexconv-roundtrip-example-references
    LABELS            bibtexconv
@@ -215,6 +233,7 @@ ADD_CLI_TEST(
       "pass1.bib" "Globecom2010"
 )
 
+# ====== Lossless BibTeX round-trip (RSerPool.bib) ==========================
 ADD_CLI_TEST(
    NAME              bibtexconv-roundtrip-rserpool-references
    LABELS            bibtexconv
@@ -226,7 +245,7 @@ ADD_CLI_TEST(
    COMPARE_BIB_FILES "pass1.bib" "pass2.bib"
 )
 
-# ====== Single & separate BibTeX / IETF XML exports ========================
+# ====== Separate BibTeX files export with prefix ===========================
 ADD_CLI_TEST(
    NAME           bibtexconv-separate-bibtexs
    LABELS         bibtexconv
@@ -241,6 +260,7 @@ ADD_CLI_TEST(
       "rechecked.bib"
 )
 
+# ====== Separate BibTeX files export with empty prefix =====================
 ADD_CLI_TEST(
    NAME           bibtexconv-separate-bibtexs-empty-prefix
    LABELS         bibtexconv
@@ -255,6 +275,7 @@ ADD_CLI_TEST(
       "TestRFC5351-rechecked.bib"
 )
 
+# ====== Separate IETF XML files export with prefix =========================
 ADD_CLI_TEST(
    NAME          bibtexconv-separate-xmls
    LABELS        bibtexconv
@@ -274,6 +295,7 @@ ADD_CLI_TEST(
       "reference.TestRFC5351.xml"   "//*[local-name()='author']"
 )
 
+# ====== Separate IETF XML files export with empty prefix ===================
 ADD_CLI_TEST(
    NAME          bibtexconv-separate-xmls-empty-prefix
    LABELS        bibtexconv
@@ -289,6 +311,7 @@ ADD_CLI_TEST(
       "UnicodeJournal2023.xml"
 )
 
+# ====== Single IETF XML file export ========================================
 ADD_CLI_TEST(
    NAME           bibtexconv-export-single-xml
    LABELS         bibtexconv
@@ -301,6 +324,7 @@ ADD_CLI_TEST(
       "SingleRef.xml" "//*[local-name()='title']"
 )
 
+# ====== Separate IETF XML files export (ExampleReferences.bib) =============
 ADD_CLI_TEST(
    NAME           bibtexconv-separate-xmls-example-references
    LABELS         bibtexconv
@@ -310,7 +334,7 @@ ADD_CLI_TEST(
    XMLLINT_FILES  "reference.Globecom2010.xml"
 )
 
-# ====== Export scripts (Text, YAML, Markdown, XHTML 1.1, ODT XML) ==========
+# ====== Plain-text export script (text-example.export) =====================
 ADD_CLI_TEST(
    NAME              bibtexconv-export-text
    LABELS            bibtexconv
@@ -323,6 +347,7 @@ ADD_CLI_TEST(
       "MyPublications.txt" "\" ,"
 )
 
+# ====== YAML UMEGAYA export script (yaml-example.export) ===================
 ADD_CLI_TEST(
    NAME              bibtexconv-export-yaml
    LABELS            bibtexconv
@@ -335,6 +360,7 @@ ADD_CLI_TEST(
       "MyPublications.yaml" "  - Author: \".*Dreibholz"
 )
 
+# ====== Markdown export script (md-example.export) =========================
 ADD_CLI_TEST(
    NAME              bibtexconv-export-markdown
    LABELS            bibtexconv
@@ -352,6 +378,7 @@ ADD_CLI_TEST(
       "MyPublications.md" "pages🇬🇧"
 )
 
+# ====== XHTML 1.1 export with external helper script (web-example1.export) =
 ADD_CLI_TEST(
    NAME           bibtexconv-export-web1-script
    LABELS         bibtexconv
@@ -374,6 +401,7 @@ ADD_CLI_TEST(
       "MyPublications1.html" "pagesin "
 )
 
+# ====== XHTML 1.1 export with author mapping (web-example2.export) =========
 ADD_CLI_TEST(
    NAME           bibtexconv-export-web2-mapping
    LABELS         bibtexconv
@@ -395,6 +423,7 @@ ADD_CLI_TEST(
       "MyPublications2.html" "pagesin "
 )
 
+# ====== XHTML 1.1 export for RSerPool.bib (web-rserpool.export) ============
 ADD_CLI_TEST(
    NAME           bibtexconv-export-web-rserpool
    LABELS         bibtexconv
@@ -416,6 +445,7 @@ ADD_CLI_TEST(
       "RSerPool.html" "pagesin "
 )
 
+# ====== OpenDocument Text XML export script (odt-example.export) ===========
 ADD_CLI_TEST(
    NAME           bibtexconv-export-odt-xml
    LABELS         bibtexconv
@@ -430,7 +460,7 @@ ADD_CLI_TEST(
       "content.xml" "pages🇬🇧"
 )
 
-# ====== Unicode, LaTeX accents & author mapping fallback checks ============
+# ====== Unicode, LaTeX accents and author mappings (Text, YAML, Markdown) ==
 ADD_CLI_TEST(
    NAME              bibtexconv-unicode-export-text-yaml-md
    LABELS            bibtexconv
@@ -469,6 +499,7 @@ ADD_CLI_TEST(
       "Unicode.md"   "pages🇬🇧"
 )
 
+# ====== Unicode and author mapping fallback in XHTML 1.1 ===================
 ADD_CLI_TEST(
    NAME           bibtexconv-unicode-xhtml-mapping-and-fallback
    LABELS         bibtexconv
@@ -499,7 +530,7 @@ ADD_CLI_TEST(
       "UnicodeWeb2.html" "pagesin "
 )
 
-# ====== Offline loopback URL check & local download mirroring ==============
+# ====== Offline loopback HTTP URL check and download mirroring =============
 ADD_CLI_TEST(
    NAME              bibtexconv-check-local-urls
    LABELS            bibtexconv
@@ -529,6 +560,7 @@ ADD_CLI_TEST(
       "Updated1.bib" "application/pdf"
 )
 
+# ====== Offline check verifying --only-check-new-urls skips network I/O ====
 ADD_CLI_TEST(
    NAME              bibtexconv-only-check-new-urls-skips-offline
    LABELS            bibtexconv
@@ -561,7 +593,7 @@ ADD_CLI_TEST(
       "Checked1.bib" "${MD5_HEX_REGEX}"
 )
 
-# ====== Online HTTPS URL check (excluded by -E network / -LE network) ======
+# ====== Online HTTPS URL check (excluded by -LE network) ===================
 ADD_CLI_TEST(
    NAME              bibtexconv-network-check-urls
    LABELS            bibtexconv network
@@ -575,7 +607,7 @@ ADD_CLI_TEST(
    FILE_REGEX_CHECKS "UpdatedRFC.bib" "${MD5_HEX_REGEX}"
 )
 
-# ====== CLI flags, multiple inputs & mapping edge-case tests ===============
+# ====== Multiple BibTeX input files and duplicate entry key merging ========
 ADD_CLI_TEST(
    NAME   bibtexconv-multiple-input-files-and-duplicates
    LABELS bibtexconv
@@ -646,6 +678,7 @@ ADD_CLI_TEST(
       "Merged1.bib" "Discarded New Title"
 )
 
+# ====== Custom export file CLI option (-C / --export-to-custom) ============
 ADD_CLI_TEST(
    NAME   bibtexconv-export-to-custom-cli
    LABELS bibtexconv
@@ -660,17 +693,17 @@ citeAll
 export
 echo END-CUSTOM\n
 ]=]
-   COMMAND        "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/TestReferences.bib"
-                  "--export-to-custom=CustomBatch.txt" --non-interactive
-   COMMAND_2      "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/TestReferences.bib"
-                  -C "CustomInteractive.txt" -q
-   INPUT_FILE_2   "custom.export"
-   COMMAND_3      "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/TestReferences.bib"
-                  -C "missing_subdir/CustomFail.txt" --non-interactive
-   EXPECTED_EXIT_3 NONZERO
+   COMMAND          "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/TestReferences.bib"
+                    "--export-to-custom=CustomBatch.txt" --non-interactive
+   COMMAND_2        "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/TestReferences.bib"
+                    -C "CustomInteractive.txt" -q
+   INPUT_FILE_2     "custom.export"
+   COMMAND_3        "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/TestReferences.bib"
+                    -C "missing_subdir/CustomFail.txt" --non-interactive
+   EXPECTED_EXIT_3  NONZERO
    STDOUT_NOT_REGEX "."
-   STDERR_REGEX   "ERROR: Unable to create custom export file"
-   EXPECTED_FILES "CustomBatch.txt" "CustomInteractive.txt"
+   STDERR_REGEX     "ERROR: Unable to create custom export file"
+   EXPECTED_FILES   "CustomBatch.txt" "CustomInteractive.txt"
    FILE_REGEX_CHECKS
       "CustomBatch.txt"       "\\[TestPaper2025\\] TestPaper2025"
       "CustomInteractive.txt" "^BEGIN-CUSTOM"
@@ -678,6 +711,7 @@ echo END-CUSTOM\n
       "CustomInteractive.txt" "END-CUSTOM"
 )
 
+# ====== BibTeX URL command (-a) and ISBN/ISSN note options (-i / -I) =======
 ADD_CLI_TEST(
    NAME   bibtexconv-bibtex-url-and-isbn-issn-notes
    LABELS bibtexconv
@@ -727,6 +761,7 @@ ADD_CLI_TEST(
       "RestrippedNotes.bib" "note = \"\\{IS"
 )
 
+# ====== CLI formatting (--nbsp, --linebreak) and --quiet options ===========
 ADD_CLI_TEST(
    NAME   bibtexconv-cli-nbsp-linebreak-and-quiet
    LABELS bibtexconv
@@ -772,6 +807,7 @@ export
       "InteractiveOverride.txt" "Alpha\\[NB\\]Beta\\[LB\\]Gamma"
 )
 
+# ====== Mapping table comments, quotes, overrides and column errors ========
 ADD_CLI_TEST(
    NAME   bibtexconv-mapping-edge-cases
    LABELS bibtexconv
@@ -792,7 +828,7 @@ Name	URL
 ]=]
       "empty.map" "@EMPTY@"
       "map.export" [=[
-nbsp  @SEMICOLON@
+nbsp \x26nbsp@SEMICOLON@
 templatenew
 template %{begin-author-loop}[<a href="([%{author-given-name}~]%{author-family-name}%{map:auth})">%{author-family-name}</a>|PLAIN:%{author-family-name}]\n%{end-author-loop}
 cite software
@@ -823,7 +859,7 @@ export
       "Mapped.txt" "old-jane"
 )
 
-# ====== Lexer, parser & AST validation tests ===============================
+# ====== Lexer entry keywords as fields, comments and XML URL escaping ======
 ADD_CLI_TEST(
    NAME              bibtexconv-lexer-entry-types-comments-and-escapes
    LABELS            bibtexconv
@@ -833,19 +869,27 @@ ADD_CLI_TEST(
                      "${TESTDATA_DIR}/EdgeCaseReferences.bib"
                      "EofComment.bib"
                      "--export-to-bibtex=EdgePass1.bib"
-                     "--export-to-xml=EdgePass1.xml"
+                     "--export-to-separate-xmls=edge-ref."
                      --non-interactive
    COMMAND_2         "$<TARGET_FILE:bibtexconv>" "EdgePass1.bib"
                      "--export-to-bibtex=EdgePass2.bib"
                      --non-interactive
    STDERR_NOT_REGEX  "WARNING:"
-   EXPECTED_FILES    "EdgePass1.bib" "EdgePass2.bib" "EdgePass1.xml"
+   EXPECTED_FILES
+      "EdgePass1.bib"
+      "EdgePass2.bib"
+      "edge-ref.SoftVer+2025.xml"
+      "edge-ref.dataset.xml"
+      "edge-ref.ConfLeap2024.xml"
    COMPARE_BIB_FILES "EdgePass1.bib" "EdgePass2.bib"
-   XMLLINT_FILES     "EdgePass1.xml"
+   XMLLINT_FILES
+      "edge-ref.SoftVer+2025.xml"
+      "edge-ref.dataset.xml"
+      "edge-ref.ConfLeap2024.xml"
    XPATH_CHECKS
-      "EdgePass1.xml" "//*[local-name()='reference' and @anchor='SoftVer2025' and contains(@target, 'isnumber=67890')]"
-      "EdgePass1.xml" "//*[local-name()='format' and @type='PDF' and @octets='2048']"
-      "EdgePass1.xml" "//*[local-name()='date' and @day='29' and @month='February' and @year='2024']"
+      "edge-ref.SoftVer+2025.xml" "//*[local-name()='reference' and @anchor='SoftVer2025' and contains(@target, 'isnumber=67890')]"
+      "edge-ref.SoftVer+2025.xml" "//*[local-name()='format' and @type='PDF' and @octets='2048']"
+      "edge-ref.ConfLeap2024.xml" "//*[local-name()='date' and @day='29' and @month='February' and @year='2024']"
    FILE_REGEX_CHECKS
       "EdgePass1.bib" "@Software\\{ software,"
       "EdgePass1.bib" "software = \"bibtexconv\""
@@ -859,6 +903,7 @@ ADD_CLI_TEST(
       "EdgePass1.bib" "abstract = \"\\{\\}\""
 )
 
+# ====== Lexer errors on unterminated strings and unexpected characters =====
 ADD_CLI_TEST(
    NAME   bibtexconv-lexer-unterminated-string-and-bad-char
    LABELS bibtexconv
@@ -879,6 +924,7 @@ ADD_CLI_TEST(
       "ERROR in line 1:"
 )
 
+# ====== Warnings for missing required fields and duplicate sections ========
 ADD_CLI_TEST(
    NAME   bibtexconv-entry-field-warnings
    LABELS bibtexconv
@@ -923,7 +969,7 @@ ADD_CLI_TEST(
       "Entry MissingJournalAndAuthor2025 has no \"author\" section!(.|\n)*Entry MissingJournalAndAuthor2025 has no \"author\" section!"
 )
 
-# ====== Interactive DSL commands & template engine tests ===================
+# ====== Interactive cite anchors, custom-1..9 placeholders and clear =======
 ADD_CLI_TEST(
    NAME   bibtexconv-script-cite-anchors-custom-and-clear
    LABELS bibtexconv
@@ -932,7 +978,7 @@ ADD_CLI_TEST(
 xmlStyle
 echo <items>\n
 templatenew
-template <item anchor="%{anchor}" key="%{label}">[c1=%{custom-1}][ raw1=%{custom-1-as-is}][ c9=%{custom-9}][ raw9=%{custom-9-as-is}]</item>\n
+template <item anchor="%{anchor}" key="%{label}">[c1=%{custom-1}][ raw1=<!\[CDATA\[%{custom-1-as-is}\]\]>][ c9=%{custom-9}][ raw9=%{custom-9-as-is}]</item>\n
 cite 1
 cite software
 export
@@ -960,9 +1006,11 @@ export
       "CiteOut.xml" "//item[@anchor='1' and @key='software']"
       "CiteOut.xml" "//item[@anchor='CustomAnchor' and @key='SoftVer+2025']/b[text()='9']"
    FILE_REGEX_CHECKS
-      "CiteOut.xml" "c1=A&@SEMICOLON@B raw1=A&B"
+      "CiteOut.xml" "c1=A@AMP@amp@SEMICOLON@B raw1=<!\\[CDATA\\[A&B\\]\\]>"
+      "CiteOut.xml" "c9=@AMP@lt@SEMICOLON@b@AMP@gt@SEMICOLON@9@AMP@lt@SEMICOLON@/b@AMP@gt@SEMICOLON@ raw9=<b>9</b>"
 )
 
+# ====== Export naming templates (%n, %N, %%) and include recursion =========
 ADD_CLI_TEST(
    NAME   bibtexconv-script-naming-templates-and-include
    LABELS bibtexconv
@@ -1000,6 +1048,7 @@ export Sub-%n-Total-%02N
       "NamingOut.txt" "Sub-2-Total-04:dataset"
 )
 
+# ====== Custom monthNames, multi-key sort and script EOF without newline ===
 ADD_CLI_TEST(
    NAME   bibtexconv-script-monthnames-sort-and-eof-no-newline
    LABELS bibtexconv
@@ -1026,6 +1075,7 @@ ADD_CLI_TEST(
       "SortedOut.txt" "IGNORED"
 )
 
+# ====== Template conditionals, loops, subdivisions, units and exec =========
 ADD_CLI_TEST(
    NAME   bibtexconv-template-conditionals-loops-subdivisions-and-units
    LABELS bibtexconv
@@ -1041,16 +1091,16 @@ templatenew
 template+ [%{begin-subdivision-year}==Y:%{year}==\n]
 template+ [%{begin-subdivision-month}--M:%{year}-%{month-number}--\n]
 template+ [%{begin-subdivision-day}..D:%{year}-%{month-number}-%{day}..\n]
-template+ ID=%{html-label}|CLS=%{class}
-template+ |CMP=[%{year}%{is?2025}EQ25|NE25],[%{year}%{is-not?2025}NOT25|IS25],[%{year}%{is-less-than?2025}LT25],[%{year}%{is-less-than-or-equal?2024}LE24],[%{year}%{is-greater-than?2024}GT24],[%{year}%{is-greater-than-or-equal?2025}GE25]
-template+ |[DROP:(%{no_such_field}|%{also_missing})][KEEP:(%{no_such_field}|%{year})]
-template+ |A1=[%a[%{is-first-author?}1:][%{is-not-first-author?}+][%{author-initials}/][%{author-given-name}/]%{author-family-name}[%{is-not-last-author?}@SEMICOLON@][%{is-last-author?}! ]%A|NOAUTH]
-template+ |A2=[%{begin-author-loop}%{author-family-name},%{end-author-loop}|NONE]
-template+ |[PUB=%{$}][|ISBN=%{isbn}][|ISSN=%{issn}]
-template+ |[LANG=%{xml-language}/CL=%{content-language}]
-template+ |[TYPE=%{url.type}|SZ=%{url.size.b}B/%{url.size.KiB}K/%{url.size.MiB}M/%{url.size.GiB}G|DL=%{download-file-name}]
-template+ |[EXEC=[printf Exec_%{year}%{exec}]]\n
-template+ [%{within-subdivision-month}~~WITHIN-M:%{label}~~\n]
+template+ ID=%{html-label}\|CLS=%{class}
+template+ \|CMP=[%{year}%{is?2025}EQ25|NE25],[%{year}%{is-not?2025}NOT25|IS25],[%{year}%{is-less-than?2025}LT25],[%{year}%{is-less-than-or-equal?2024}LE24],[%{year}%{is-greater-than?2024}GT24],[%{year}%{is-greater-than-or-equal?2025}GE25]
+template+ \|[DROP:(%{no_such_field}|%{also_missing})][KEEP:(%{no_such_field}|%{year})]
+template+ \|A1=[%a[%{is-first-author?}1:][%{is-not-first-author?}+][%{author-initials}/][%{author-given-name}/]%{author-family-name}[%{is-not-last-author?}@SEMICOLON@][%{is-last-author?}! ]%A|NOAUTH]
+template+ \|A2=[%{begin-author-loop}%{author-family-name},%{end-author-loop}|NONE]
+template+ \|[PUB=%{$}][\|ISBN=%{isbn}][\|ISSN=%{issn}]
+template+ \|[LANG=%{xml-language}/CL=%{content-language}]
+template+ \|[TYPE=%{url.type}\|SZ=%{url.size.b}B/%{url.size.KiB}K/%{url.size.MiB}M/%{url.size.GiB}G\|DL=%{download-file-name}]
+template+ \|[EXEC=[printf Exec_%{year}%{exec}]]\n
+template+ [%{within-subdivision-year}::WITHIN-Y:%{label}::\n]
 template+ [%{end-subdivision-day}..END-D:%{year}-%{month-number}-%{day}..\n]
 template+ [%{end-subdivision-month}--END-M:%{year}-%{month-number}--\n]
 template+ [%{end-subdivision-year}==END-Y:%{year}==\n]
@@ -1071,20 +1121,21 @@ export
    FILE_REGEX_CHECKS
       "TemplateRich.txt" "==Y:2025==\n--M:2025-9--\n\\.\\.D:2025-9-10\\.\\."
       "TemplateRich.txt" "ID=software\\|CLS=Software\\|CMP=EQ25,IS25,,,GT24,GE25\\|KEEP:2025"
-      "TemplateRich.txt" "A1=1:SimulaMet@SEMICOLON@\\+J\\. M\\./Jane Marie/Doe@SEMICOLON@\\+Madonna! \\|A2=SimulaMet,Doe,Madonna,"
+      "TemplateRich.txt" "A1=1:SimulaMet@SEMICOLON@\\+J\\..*/Jane Marie/Doe@SEMICOLON@\\+Madonna! \\|A2=SimulaMet,Doe,Madonna,"
       "TemplateRich.txt" "ID=SoftVer_2025\\|CLS=SoftwareVersion"
-      "TemplateRich.txt" "PUB=SimulaMet Press\\|ISBN=ISBN 978-3-16-148410-0\\|LANG=de/CL=chinese\\|TYPE=PDF"
-      "TemplateRich.txt" "DL=Downloads/SoftVer\\+2025\\.pdf"
+      "TemplateRich.txt" "PUB=SimulaMet Press\\|ISBN=ISBN 978-3-16-148410-0\\|LANG=de/CL=chinese\\|TYPE=PDF\\|SZ=2048B/2K/1M/1G\\|DL=Downloads/SoftVer\\+2025\\.pdf"
       "TemplateRich.txt" "\\.\\.END-D:2025-9-10\\.\\.\n--END-M:2025-9--\n==END-Y:2025==\n==Y:2024==\n--M:2024-9--"
       "TemplateRich.txt" "ID=dataset\\|CLS=Dataset\\|CMP=NE25,NOT25,LT25,LE24,,"
       "TemplateRich.txt" "ISSN=ISSN 2070-1721\\|LANG=nb-NO/CL=norsk\\|TYPE=SVG"
       "TemplateRich.txt" "LANG=en/CL=english\\|TYPE=HTML"
+      "TemplateRich.txt" "::WITHIN-Y:online::"
       "TemplateRich.txt" "ID=NoAuthor2023\\|CLS=Misc.*\\|A1=NOAUTH\\|A2=NONE"
       "TemplateRich.txt" "EXEC=Exec_2025"
    FILE_NOT_REGEX_CHECKS
       "TemplateRich.txt" "DROP:"
 )
 
+# ====== Template syntax errors and failing %{exec} command =================
 ADD_CLI_TEST(
    NAME   bibtexconv-template-syntax-and-exec-errors
    LABELS bibtexconv
@@ -1107,6 +1158,7 @@ ADD_CLI_TEST(
       "Run of false failed with code "
 )
 
+# ====== Invalid naming template, missing mapping and unknown size unit =====
 ADD_CLI_TEST(
    NAME   bibtexconv-template-bad-naming-mapping-and-unit-errors
    LABELS bibtexconv
@@ -1129,6 +1181,7 @@ ADD_CLI_TEST(
       "ERROR: Unexpected unit 'tib' for url\\.size\\.UNIT!"
 )
 
+# ====== UTF-8 vs. XML escaping, backslash escapes and LaTeX symbols ========
 ADD_CLI_TEST(
    NAME   bibtexconv-xml-and-utf8-escaping
    LABELS bibtexconv
@@ -1136,7 +1189,7 @@ ADD_CLI_TEST(
       "utf8.export" [=[
 utf8Style
 templatenew
-template %{label}: %{title}[ | %{note}]\n
+template %{label}: %{title}[ \| %{note}] <<END>>\n
 cite dataset
 cite 1
 export
@@ -1163,15 +1216,15 @@ echo </entries>\n
       "EscapedXML.xml" "//entry[@id='dataset']/title"
       "EscapedXML.xml" "//entry[@id='1']/note"
    FILE_REGEX_CHECKS
-      "EscapedUTF8.txt" "Measurements & <Telemetry> \"Dataset\" '2024' – #1 \\\\xspace A"
-      "EscapedUTF8.txt" "Braces \\{ and \\} and Ampersand & and Backslash \\\\"
-      "EscapedXML.xml"  "Measurements &@SEMICOLON@ <@SEMICOLON@Telemetry>@SEMICOLON@ \"@SEMICOLON@Dataset\"@SEMICOLON@ &apos@SEMICOLON@2024&apos@SEMICOLON@ – #1 \\\\xspace A"
-      "EscapedXML.xml"  "Braces \\{ and \\} and Ampersand &@SEMICOLON@ and Backslash \\\\"
+      "EscapedUTF8.txt" "dataset: Measurements & <Telemetry> \"Dataset\" '2024' – #1 \\\\xspace A <<END>>"
+      "EscapedUTF8.txt" "1: Entry With Numeric Key One \\| Braces { and } and Ampersand & and Backslash \\\\ <<END>>"
+      "EscapedXML.xml"  "Measurements @AMP@amp@SEMICOLON@ @AMP@lt@SEMICOLON@Telemetry@AMP@gt@SEMICOLON@ @AMP@quot@SEMICOLON@Dataset@AMP@quot@SEMICOLON@ (@AMP@apos@SEMICOLON@|')2024(@AMP@apos@SEMICOLON@|') – #1 \\\\xspace A"
+      "EscapedXML.xml"  "<note>Braces { and } and Ampersand @AMP@amp@SEMICOLON@ and Backslash \\\\</note>"
    FILE_NOT_REGEX_CHECKS
-      "EscapedXML.xml"  "&@SEMICOLON@(lt|gt|quot|apos)@SEMICOLON@"
+      "EscapedXML.xml"  "@AMP@amp@SEMICOLON@(lt|gt|quot|apos)@SEMICOLON@"
 )
 
-# ====== Offline URL check edge cases (-w, HTML->PDF, 0-byte & errors) =======
+# ====== Offline URL check (-w HTML ignore, HTML->PDF, 0-byte and errors) ===
 ADD_CLI_TEST(
    NAME   bibtexconv-check-urls-html-updates-and-errors
    LABELS bibtexconv
