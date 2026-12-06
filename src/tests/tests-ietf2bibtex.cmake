@@ -54,14 +54,14 @@ ADD_CLI_TEST(
    NAME         ietf2bibtex-version-short
    LABELS       ietf2bibtex
    COMMAND      "${TEST_BIN_DIR}/ietf2bibtex" -v
-   STDOUT_REGEX "^IETF2BibTeX ${BUILD_MAJOR}\\.${BUILD_MINOR}\\.${BUILD_PATCH}"
+   STDOUT_REGEX "^IETF2BibTeX ${PROJECT_VERSION_MAJOR}\\.${PROJECT_VERSION_MINOR}\\.${PROJECT_VERSION_PATCH}"
 )
 
 ADD_CLI_TEST(
    NAME         ietf2bibtex-version-long
    LABELS       ietf2bibtex
    COMMAND      "${TEST_BIN_DIR}/ietf2bibtex" --version
-   STDOUT_REGEX "^IETF2BibTeX ${BUILD_MAJOR}\\.${BUILD_MINOR}\\.${BUILD_PATCH}"
+   STDOUT_REGEX "^IETF2BibTeX ${PROJECT_VERSION_MAJOR}\\.${PROJECT_VERSION_MINOR}\\.${PROJECT_VERSION_PATCH}"
 )
 
 ADD_CLI_TEST(

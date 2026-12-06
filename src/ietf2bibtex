@@ -526,7 +526,7 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
 # ###### Print version ######################################################
 def version() -> None:
-   sys.stdout.write("IETF2BibTeX @BUILD_MAJOR@.@BUILD_MINOR@.@BUILD_PATCH@\n")
+   sys.stdout.write("IETF2BibTeX @PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@\n")
    sys.exit(0)
 
 

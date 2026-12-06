@@ -50,14 +50,14 @@ ADD_CLI_TEST(
    NAME         bibtexconv-version
    LABELS       bibtexconv
    COMMAND      "$<TARGET_FILE:bibtexconv>" --version
-   STDOUT_REGEX "${BUILD_MAJOR}\\.${BUILD_MINOR}\\.${BUILD_PATCH}"
+   STDOUT_REGEX "${PROJECT_VERSION_MAJOR}\\.${PROJECT_VERSION_MINOR}\\.${PROJECT_VERSION_PATCH}"
 )
 
 ADD_CLI_TEST(
    NAME         bibtexconv-version-short
    LABELS       bibtexconv
    COMMAND      "$<TARGET_FILE:bibtexconv>" -v
-   STDOUT_REGEX "${BUILD_MAJOR}\\.${BUILD_MINOR}\\.${BUILD_PATCH}"
+   STDOUT_REGEX "${PROJECT_VERSION_MAJOR}\\.${PROJECT_VERSION_MINOR}\\.${PROJECT_VERSION_PATCH}"
 )
 
 ADD_CLI_TEST(
