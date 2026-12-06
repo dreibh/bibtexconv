@@ -29,56 +29,6 @@
 
 
 #############################################################################
-#### TEST REQUIREMENTS                                                   ####
-#############################################################################
-
-# ====== xmllint ============================================================
-FIND_PROGRAM(XMLLINT xmllint)
-IF (NOT XMLLINT)
-   MESSAGE(FATAL_ERROR "Cannot find xmllint! Try:\n"
-           " * Ubuntu/Debian: sudo apt install -y libxml2-utils\n"
-           " * Fedora:        sudo dnf install -y libxml2\n"
-           " * SuSE:          sudo zypper install -y libxml2-tools\n"
-           " * Alpine:        sudo apk add libxml2-utils\n"
-           " * FreeBSD:       sudo pkg install -y libxml2\n"
-           " * NetBSD:        sudo pkgin -y install libxml2\n"
-           " * OpenBSD:       sudo pkg_add libxml\n"
-           " * Solaris:       sudo pkg install library/libxml2\n"
-           " * Apple:         brew install libxml2")
-ENDIF()
-
-# ====== zip (required by bibtexconv-odt) ===================================
-FIND_PROGRAM(ZIP zip)
-IF (NOT ZIP)
-   MESSAGE(FATAL_ERROR "Cannot find zip! Try:\n"
-           " * Ubuntu/Debian: sudo apt install -y zip\n"
-           " * Fedora:        sudo dnf install -y zip\n"
-           " * SuSE:          sudo zypper install -y zip\n"
-           " * Alpine:        sudo apk add zip\n"
-           " * FreeBSD:       sudo pkg install -y zip\n"
-           " * NetBSD:        sudo pkgin -y install zip\n"
-           " * OpenBSD:       sudo pkg_add zip\n"
-           " * Solaris:       sudo pkg install compress/zip\n"
-           " * Apple:         brew install zip")
-ENDIF()
-
-# ====== Python 3 (required by ietf2bibtex) =================================
-FIND_PROGRAM(PYTHON3 python3)
-IF (NOT PYTHON3)
-   MESSAGE(FATAL_ERROR "Cannot find python3! Try:\n"
-           " * Ubuntu/Debian: sudo apt install -y python3\n"
-           " * Fedora:        sudo dnf install -y python3\n"
-           " * SuSE:          sudo zypper install -y python3\n"
-           " * Alpine:        sudo apk add python3\n"
-           " * FreeBSD:       sudo pkg install -y python3\n"
-           " * NetBSD:        sudo pkgin -y install python312\n"
-           " * OpenBSD:       sudo pkg_add python3\n"
-           " * Solaris:       sudo pkg install runtime/python-39\n"
-           " * Apple:         brew install python")
-ENDIF()
-
-
-#############################################################################
 #### STAGING & DIRECTORIES                                               ####
 #############################################################################
 
