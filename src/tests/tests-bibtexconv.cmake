@@ -1287,3 +1287,924 @@ ADD_CLI_TEST(
       "UrlUpdated1.bib" "url\\.md5 = \"ignore\""
       "UrlUpdated1.bib" "url\\.mime = \"application/pdf\""
 )
+
+# ====== All remaining entry types, Unicode keys, nested quotes and CRLF ====
+ADD_CLI_TEST(
+   NAME   bibtexconv-all-entry-types-unicode-keys-and-crlf
+   LABELS bibtexconv
+   WRITE_FILES
+      "AllTypes.bib" "@aRtIcLe{ Key:2025/01+a_b-c.1,\r\n   author = \"Alice Smith\",\r\n   title = \"A {Nested \\\"Quote\\\" and {Inner \"Quotes\"}} Test\",\r\n   journal = \"Journal of Parsing (JoP) Series (S)\",\r\n   year = 2025,\r\n}\r\n@Booklet{ Ångström2025,\r\n   author = \"Anders Ångström\",\r\n   title = \"Spectroscopy Booklet\",\r\n   howpublished = \"Distributed Booklet\",\r\n   year = \"2025\",\r\n}\r\n@InBook{ Иванов2025,\r\n   author = \"Иван Иванов\",\r\n   title = \"Chapter in Book\",\r\n   booktitle = \"Collected Chapters\",\r\n   chapter = \"3\",\r\n   pages = \"45--60\",\r\n   publisher = \"Science Press\",\r\n   year = \"2025\"\r\n}\r\n@InCollection{ Αθήνα2025,\r\n   author = \"Nikos Papadopoulos\",\r\n   title = \"Invited Collection Paper\",\r\n   booktitle = \"Essays on Networks\",\r\n   publisher = \"Academic House\",\r\n   year = \"2025\"\r\n}\r\n@Manual{ 東京2025,\r\n   author = \"Taro Yamada\",\r\n   title = \"Reference Manual\",\r\n   organization = \"Tokyo Lab\",\r\n   address = \"Tokyo\",\r\n   year = \"2025\"\r\n}\r\n@MastersThesis{ Masters2025,\r\n   author = \"Maria Student\",\r\n   title = \"Master Thesis on SCTP\",\r\n   school = \"University of Oslo\",\r\n   year = \"2025\"\r\n}\r\n@PhDThesis{ PhD2025,\r\n   author = \"Paul Scholar\",\r\n   title = \"Doctoral Dissertation\",\r\n   school = \"SimulaMet\",\r\n   year = \"2025\"\r\n}\r\n@Proceedings{ Proc2025,\r\n   author = \"Conference Committee\",\r\n   editor = \"Jane Editor\",\r\n   title = \"Proceedings of NetConf\",\r\n   publisher = \"IEEE\",\r\n   year = \"2025\"\r\n}\r\n@Unpublished{ Unpub2025,\r\n   author = \"Uma Draft\",\r\n   title = \"Manuscript in Preparation\",\r\n   note = \"Preprint draft\",\r\n   year = \"2025\"\r\n}\r\n"
+   COMMAND           "$<TARGET_FILE:bibtexconv>" "AllTypes.bib"
+                     "--export-to-bibtex=TypesPass1.bib" --non-interactive
+   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "TypesPass1.bib"
+                     "--export-to-bibtex=TypesPass2.bib" --non-interactive
+   EXPECTED_FILES    "TypesPass1.bib" "TypesPass2.bib"
+   COMPARE_BIB_FILES "TypesPass1.bib" "TypesPass2.bib"
+   FILE_REGEX_CHECKS
+      "TypesPass1.bib" "@Article\\{ Key:2025/01\\+a_b-c\\.1,"
+      "TypesPass1.bib" "Inner \"Quotes\""
+      "TypesPass1.bib" "Journal of Parsing~\\(JoP\\) Series~\\(S\\)"
+      "TypesPass1.bib" "@Booklet\\{ Ångström2025,"
+      "TypesPass1.bib" "@InBook\\{ Иванов2025,"
+      "TypesPass1.bib" "@InCollection\\{ Αθήνα2025,"
+      "TypesPass1.bib" "@Manual\\{ 東京2025,"
+      "TypesPass1.bib" "@MastersThesis\\{ Masters2025,"
+      "TypesPass1.bib" "@PhDThesis\\{ PhD2025,"
+      "TypesPass1.bib" "@Proceedings\\{ Proc2025,"
+      "TypesPass1.bib" "@Unpublished\\{ Unpub2025,"
+)
+
+# ====== Unknown BibTeX entry type and stray '@' at EOF =====================
+ADD_CLI_TEST(
+   NAME   bibtexconv-unknown-entry-type-and-eof-at
+   LABELS bibtexconv
+   WRITE_FILES
+      "UnknownType.bib" "@BogusEntry{ Bogus2025,\n   author = \"Alice\",\n   title = \"Bad Type\",\n   year = \"2025\"\n}\n"
+      "TrailingAt.bib"  "@Misc{ Ok2025, author = \"Alice\", title = \"OK\", year = \"2025\" }\n@"
+   COMMAND          "$<TARGET_FILE:bibtexconv>" "UnknownType.bib" --non-interactive
+   EXPECTED_EXIT    NONZERO
+   COMMAND_2        "$<TARGET_FILE:bibtexconv>" "TrailingAt.bib" --non-interactive
+   EXPECTED_EXIT_2  NONZERO
+   STDOUT_NOT_REGEX "."
+   STDERR_REGEX
+      "ERROR in line 1:"
+      "ERROR in line 2:"
+)
+
+# ====== Author name splitting formats and 1/2/3/4-byte UTF-8 initials ======
+ADD_CLI_TEST(
+   NAME   bibtexconv-unify-authors-and-utf8-initials
+   LABELS bibtexconv
+   WRITE_FILES
+      "Authors.bib" [=[
+@Misc{ AuthorForms2025,
+   author = "van der Waal, Johannes Diderik and Doe, J. M. and John M. Smith and Aristotle and {Internet Engineering Task Force (IETF)}",
+   title = "Author Splitting Forms",
+   year = "2025"
+}
+@Misc{ UTF8Initials2025,
+   author = "Åsa Lindström and 太郎 山田 and 𝕏avier Math",
+   title = "Multi-Byte UTF-8 Initials",
+   year = "2025"
+}
+]=]
+      "authors.export" [=[
+templatenew
+template %a[%{author-initials}|NOINIT]/[%{author-given-name}|NOGIVEN]/%{author-family-name}\n%A
+citeAll
+export
+]=]
+   COMMAND           "$<TARGET_FILE:bibtexconv>" "Authors.bib"
+                     "--export-to-bibtex=Authors1.bib" --non-interactive
+   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "Authors1.bib"
+                     "--export-to-bibtex=Authors2.bib" --non-interactive
+   COMMAND_3         "$<TARGET_FILE:bibtexconv>" "Authors.bib"
+                     -q -C "AuthorsCustom.txt"
+   INPUT_FILE_3      "authors.export"
+   STDERR_NOT_REGEX  "WARNING:"
+   EXPECTED_FILES    "Authors1.bib" "Authors2.bib" "AuthorsCustom.txt"
+   COMPARE_BIB_FILES "Authors1.bib" "Authors2.bib"
+   FILE_REGEX_CHECKS
+      "Authors1.bib"      "Johannes Diderik van der Waal and J\\.~M\\.~Doe and John~M\\. Smith and Aristotle and \\{Internet Engineering Task Force \\(IETF\\)\\}"
+      "AuthorsCustom.txt" "J\\. D\\./Johannes Diderik/van der Waal"
+      "AuthorsCustom.txt" "J\\. M\\./J\\. M\\./Doe"
+      "AuthorsCustom.txt" "J\\. M\\./John M\\./Smith"
+      "AuthorsCustom.txt" "NOINIT/NOGIVEN/Aristotle"
+      "AuthorsCustom.txt" "NOINIT/NOGIVEN/Internet Engineering Task Force \\(IETF\\)"
+      "AuthorsCustom.txt" "Å\\./Åsa/Lindström"
+      "AuthorsCustom.txt" "太\\./太郎/山田"
+      "AuthorsCustom.txt" "𝕏\\./𝕏avier/Math"
+)
+
+# ====== ISBN/ISSN UTF-8 dashes, lowercase 'x', zero checksums and errors ===
+ADD_CLI_TEST(
+   NAME   bibtexconv-unify-isbn-issn-edge-cases
+   LABELS bibtexconv
+   WRITE_FILES
+      "ValidCodes.bib" [=[
+@Book{ ValidEnDashLowerX2025,
+   author = "Alice",
+   title = "UTF-8 En-Dash and Lowercase X",
+   publisher = "Test Press",
+   year = "2025",
+   isbn = "0–8044–2957–x",
+   issn = "1050–124x"
+}
+@Book{ ValidZeroChecksum2025,
+   author = "Bob",
+   title = "Zero Check Digit Codes",
+   publisher = "Test Press",
+   year = "2025",
+   isbn = "0-321-14653-0",
+   issn = "0002-9890"
+}
+]=]
+      "InvalidCodes.bib" [=[
+@Misc{ BadISBNMidX2025,
+   author = "Alice",
+   title = "X in Middle of ISBN",
+   year = "2025",
+   isbn = "0-8044-X957-0"
+}
+@Misc{ BadISBNLength2025,
+   author = "Bob",
+   title = "Short ISBN",
+   year = "2025",
+   isbn = "123-456"
+}
+@Misc{ BadISSNChar2025,
+   author = "Carol",
+   title = "Invalid Character in ISSN",
+   year = "2025",
+   issn = "1234-567A"
+}
+@Misc{ BadISSNLength2025,
+   author = "Dave",
+   title = "Short ISSN",
+   year = "2025",
+   issn = "1234-56"
+}
+]=]
+   COMMAND          "$<TARGET_FILE:bibtexconv>" "ValidCodes.bib"
+                    "--export-to-bibtex=ValidCodesOut.bib" --non-interactive
+   COMMAND_2        "$<TARGET_FILE:bibtexconv>" "InvalidCodes.bib" --non-interactive
+   STDERR_NOT_REGEX "WARNING: Entry Valid"
+   STDERR_REGEX
+      "WARNING: Entry BadISBNMidX2025 has invalid characters in \"isbn\" section \\(isbn=0-8044-X957-0\\)!"
+      "WARNING: Entry BadISBNLength2025 has no ISBN-10 or ISBN-13 in \"isbn\" section \\(isbn=123-456 -> 123456\\)"
+      "WARNING: Entry BadISSNChar2025 has invalid characters in \"issn\" section \\(issn=1234-567A\\)!"
+      "WARNING: Entry BadISSNLength2025 has no ISSN in \"issn\" section \\(issn=1234-56 -> 123456\\)"
+   EXPECTED_FILES   "ValidCodesOut.bib"
+   FILE_REGEX_CHECKS
+      "ValidCodesOut.bib" "0–8044–2957–X"
+      "ValidCodesOut.bib" "1050–124X"
+      "ValidCodesOut.bib" "0-321-14653-0"
+      "ValidCodesOut.bib" "0002-9890"
+)
+
+# ====== Date unification, numeric months, century leap years and warnings ==
+ADD_CLI_TEST(
+   NAME   bibtexconv-unify-dates-leap-years-and-warnings
+   LABELS bibtexconv
+   WRITE_FILES
+      "ValidDates.bib" [=[
+@Misc{ ValidLeap2000,   author = "A", title = "T", year = "2000", month = "February",  day = "29" }
+@Misc{ ValidMonth01,    author = "A", title = "T", year = "2025", month = "1",         day = "31" }
+@Misc{ ValidMonth03,    author = "A", title = "T", year = "2025", month = "03",        day = "31" }
+@Misc{ ValidMonth04,    author = "A", title = "T", year = "2025", month = "4",         day = "30" }
+@Misc{ ValidMonth05,    author = "A", title = "T", year = "2025", month = "05",        day = "31" }
+@Misc{ ValidMonth06,    author = "A", title = "T", year = "2025", month = "6",         day = "30" }
+@Misc{ ValidMonth07,    author = "A", title = "T", year = "2025", month = "07",        day = "31" }
+@Misc{ ValidMonth08,    author = "A", title = "T", year = "2025", month = "8",         day = "31" }
+@Misc{ ValidMonth09,    author = "A", title = "T", year = "2025", month = "09",        day = "30" }
+@Misc{ ValidMonth10,    author = "A", title = "T", year = "2025", month = "10",        day = "31" }
+@Misc{ ValidMonth11,    author = "A", title = "T", year = "2025", month = "11",        day = "30" }
+@Misc{ ValidMonth12,    author = "A", title = "T", year = "2025", month = "December",  day = "31" }
+]=]
+      "InvalidDates.bib" [=[
+@Misc{ BadYearLow,   author = "A", title = "T", year = "1699" }
+@Misc{ BadYearHigh,  author = "A", title = "T", year = "2099" }
+@Misc{ BadNoYear,    author = "A", title = "T", month = "5" }
+@Misc{ BadMonthName, author = "A", title = "T", year = "2025", month = "smarch" }
+@Misc{ BadNoMonth,   author = "A", title = "T", year = "2025", day = "15" }
+@Misc{ BadLeap1900,  author = "A", title = "T", year = "1900", month = "02", day = "29" }
+@Misc{ BadLeap2023,  author = "A", title = "T", year = "2023", month = "feb", day = "29" }
+@Misc{ BadApr31,     author = "A", title = "T", year = "2025", month = "apr", day = "31" }
+@Misc{ BadDayZero,   author = "A", title = "T", year = "2025", month = "may", day = "0" }
+]=]
+   COMMAND          "$<TARGET_FILE:bibtexconv>" "ValidDates.bib"
+                    "--export-to-bibtex=ValidDatesOut.bib" --non-interactive
+   COMMAND_2        "$<TARGET_FILE:bibtexconv>" "InvalidDates.bib" --non-interactive
+   STDERR_NOT_REGEX "WARNING: Entry Valid"
+   STDERR_REGEX
+      "WARNING: Entry BadYearLow has probably invalid \"year\" section \\(year=1699\\?\\)!"
+      "WARNING: Entry BadYearHigh has probably invalid \"year\" section \\(year=2099\\?\\)!"
+      "WARNING: Entry BadNoYear has no \"year\" section, but \"month\" or \"day\"!"
+      "WARNING: Entry BadMonthName has probably invalid \"month\" section \\(month=smarch\\?\\)!"
+      "WARNING: Entry BadNoMonth has no \"month\" section, but \"day\"!"
+      "WARNING: Entry BadLeap1900 has invalid \"day\" or \"month\" section \\(year=1900 month=2 day=29\\)!"
+      "WARNING: Entry BadLeap2023 has invalid \"day\" or \"month\" section \\(year=2023 month=2 day=29\\)!"
+      "WARNING: Entry BadApr31 has invalid \"day\" or \"month\" section \\(year=2025 month=4 day=31\\)!"
+      "WARNING: Entry BadDayZero has invalid \"day\" or \"month\" section \\(year=2025 month=5 day=0\\)!"
+   EXPECTED_FILES   "ValidDatesOut.bib"
+   FILE_REGEX_CHECKS
+      "ValidDatesOut.bib" "month = feb"
+      "ValidDatesOut.bib" "month = dec"
+)
+
+# ====== Pages, numpages and IEEE Xplore / \url{...} unification ============
+ADD_CLI_TEST(
+   NAME   bibtexconv-unify-pages-numpages-and-urls
+   LABELS bibtexconv
+   WRITE_FILES
+      "ValidPagesUrls.bib" [=[
+@Misc{ ValidSinglePage2025,
+   author = "Alice",
+   title = "Single Page and Wrapped IEEE URL",
+   year = "2025",
+   pages = "42",
+   url = "\url{http://ieeexplore.ieee.org/document/999}"
+}
+@Misc{ ValidRangePage2025,
+   author = "Bob",
+   title = "UTF-8 En-Dash Range and Existing isnumber",
+   year = "2025",
+   pages = "10–20",
+   numpages = "11",
+   url = "https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=1&isnumber=2"
+}
+]=]
+      "InvalidPages.bib" [=[
+@Misc{ BadPagesMismatch, author = "A", title = "T", year = "2025", pages = "10-20", numpages = "5" }
+@Misc{ BadPagesReversed, author = "A", title = "T", year = "2025", pages = "20--10" }
+@Misc{ BadPagesText,     author = "A", title = "T", year = "2025", pages = "TBA" }
+@Misc{ BadNumPagesZero,  author = "A", title = "T", year = "2025", numpages = "0" }
+@Misc{ BadNumPagesHuge,  author = "A", title = "T", year = "2025", numpages = "1000000" }
+]=]
+   COMMAND          "$<TARGET_FILE:bibtexconv>" "ValidPagesUrls.bib"
+                    "--export-to-bibtex=ValidPagesOut.bib" --non-interactive
+   COMMAND_2        "$<TARGET_FILE:bibtexconv>" "InvalidPages.bib"
+                    "--export-to-bibtex=InvalidPagesOut.bib" --non-interactive
+   STDERR_NOT_REGEX "WARNING: Entry Valid"
+   STDERR_REGEX
+      "WARNING: Entry BadPagesMismatch has inconsistent invalid page numbers and number of pages \\(pages=10--20@SEMICOLON@ numpages=5\\)!"
+      "WARNING: Entry BadPagesReversed has possibly invalid page numbers in \"pages\" section \\(pages=20--10\\)!"
+      "WARNING: Entry BadPagesText has possibly invalid page numbers in \"pages\" section \\(pages=TBA\\)!"
+      "WARNING: Entry BadNumPagesZero has invalid number of pages in \"numpages\" section \\(numpages=0\\)!"
+      "WARNING: Entry BadNumPagesHuge has invalid number of pages in \"numpages\" section \\(numpages=1000000\\)!"
+   EXPECTED_FILES   "ValidPagesOut.bib" "InvalidPagesOut.bib"
+   FILE_REGEX_CHECKS
+      "ValidPagesOut.bib"   "pages = \"42\""
+      "ValidPagesOut.bib"   "numpages = \"1\""
+      "ValidPagesOut.bib"   "pages = \"10--20\""
+      "ValidPagesOut.bib"   "numpages = \"11\""
+      "ValidPagesOut.bib"   "http://ieeexplore\\.ieee\\.org/document/999\\\\?&isnumber="
+      "InvalidPagesOut.bib" "numpages = \"11\""
+   FILE_NOT_REGEX_CHECKS
+      "ValidPagesOut.bib"   "\\\\url\\{"
+      "ValidPagesOut.bib"   "isnumber=2.*isnumber="
+)
+
+# ====== IETF XML <seriesInfo>, <format type="TXT"> and <author> variants ===
+ADD_CLI_TEST(
+   NAME   bibtexconv-ietf-xml-seriesinfo-and-format-types
+   LABELS bibtexconv
+   WRITE_FILES
+      "XmlVariants.bib" [=[
+@TechReport{ XmlRfc793,
+   author = "{Internet Engineering Task Force} and Postel, Jon",
+   title = "Transmission Control Protocol <TCP> & \"Friends\"",
+   type = "RFC",
+   number = "793",
+   institution = "IETF",
+   year = "1981",
+   month = "09",
+   url = "https://www.rfc-editor.org/rfc/rfc793.txt",
+   url.mime = "text/plain",
+   url.size = "172710"
+}
+@Misc{ XmlHowPublishedOnly,
+   author = "Alice Speaker",
+   title = "Standalone Talk",
+   howpublished = "Invited Keynote",
+   year = "2025",
+   url = "https://example.org/slides"
+}
+@Article{ XmlFullJournal,
+   author = "Bob Writer",
+   title = "Journal Paper",
+   journal = "IEEE Transactions",
+   volume = "12",
+   number = "4",
+   pages = "100--115",
+   issn = "2070-1721",
+   doi = "10.1000/j-2025",
+   year = "2025"
+}
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "XmlVariants.bib"
+                  "--export-to-separate-xmls=var." --non-interactive
+   EXPECTED_FILES
+      "var.XmlRfc793.xml"
+      "var.XmlHowPublishedOnly.xml"
+      "var.XmlFullJournal.xml"
+   XMLLINT_FILES
+      "var.XmlRfc793.xml"
+      "var.XmlHowPublishedOnly.xml"
+      "var.XmlFullJournal.xml"
+   XPATH_CHECKS
+      "var.XmlRfc793.xml"           "//*[local-name()='author' and @initials='' and @surname='Internet Engineering Task Force' and @fullname='Internet Engineering Task Force']"
+      "var.XmlRfc793.xml"           "//*[local-name()='author' and @initials='J.' and @surname='Postel']"
+      "var.XmlRfc793.xml"           "//*[local-name()='seriesInfo' and @name='RFC' and @value='793']"
+      "var.XmlRfc793.xml"           "//*[local-name()='format' and @type='TXT' and @octets='172710']"
+      "var.XmlHowPublishedOnly.xml" "//*[local-name()='seriesInfo' and @name='' and @value='Invited Keynote']"
+      "var.XmlHowPublishedOnly.xml" "//*[local-name()='format' and @type='']"
+      "var.XmlFullJournal.xml"      "//*[local-name()='seriesInfo' and @name='IEEE Transactions' and contains(@value, 'Number 4, Volume 12')]"
+)
+
+# ====== Interactive subset exports (-B/-b/-X/-x) and sort tie stability ====
+ADD_CLI_TEST(
+   NAME   bibtexconv-interactive-subset-exports-and-sort-ties
+   LABELS bibtexconv
+   WRITE_FILES
+      "Subset.bib" [=[
+@Misc{ TieFirst,
+   author = "Alice",
+   title = "First With Volume Two",
+   year = "2025",
+   month = sep,
+   day = "10",
+   volume = "2"
+}
+@Misc{ NoVolDay9,
+   author = "Bob",
+   title = "Missing Volume Day Nine",
+   year = "2025",
+   month = sep,
+   day = "9"
+}
+@Misc{ TieSecond,
+   author = "Carol",
+   title = "Second With Volume Two",
+   year = "2025",
+   month = sep,
+   day = "10",
+   volume = "2"
+}
+@Misc{ UncitedEntry,
+   author = "Dave",
+   title = "Must Not Be Exported",
+   year = "2025"
+}
+]=]
+      "subset1.export" [=[
+templatenew
+template %{label}\n
+cite TieFirst
+cite NoVolDay9
+cite TieSecond
+sort year/descending volume/ascending day/ascending
+export
+]=]
+      "subset2.export" [=[
+templatenew
+template %{label}\n
+cite TieFirst
+cite NoVolDay9
+cite TieSecond
+sort day/ascending volume/descending
+export
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "Subset.bib"
+                  -B "CitedOnly.bib" -b "sub-" -x "subxml."
+                  -C "Order1.txt" -q
+   INPUT_FILE     "subset1.export"
+   COMMAND_2      "$<TARGET_FILE:bibtexconv>" "Subset.bib"
+                  -C "Order2.txt" -q
+   INPUT_FILE_2   "subset2.export"
+   EXPECTED_FILES
+      "CitedOnly.bib"
+      "sub-TieFirst.bib"
+      "sub-NoVolDay9.bib"
+      "sub-TieSecond.bib"
+      "subxml.TieFirst.xml"
+      "Order1.txt"
+      "Order2.txt"
+   FORBIDDEN_FILES
+      "sub-UncitedEntry.bib"
+      "subxml.UncitedEntry.xml"
+   XMLLINT_FILES  "subxml.TieFirst.xml"
+   FILE_REGEX_CHECKS
+      "Order1.txt" "^TieFirst\nTieSecond\nNoVolDay9"
+      "Order2.txt" "^NoVolDay9\nTieFirst\nTieSecond"
+   FILE_NOT_REGEX_CHECKS
+      "CitedOnly.bib" "UncitedEntry"
+)
+
+# ====== Output file and download directory I/O failure diagnostics =========
+ADD_CLI_TEST(
+   NAME   bibtexconv-export-and-download-dir-io-errors
+   LABELS bibtexconv
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib"
+                   -B "missing_dir/out.bib" --non-interactive
+   EXPECTED_EXIT   NONZERO
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib"
+                   -X "missing_dir/out.xml" --non-interactive
+   EXPECTED_EXIT_2 NONZERO
+   COMMAND_3       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib"
+                   -U -D "missing_parent/Downloads" --non-interactive
+   EXPECTED_EXIT_3 NONZERO
+   STDERR_REGEX
+      "ERROR: Unable to create BibTeX file missing_dir/out\\.bib!"
+      "ERROR: Unable to create XML file missing_dir/out\\.xml!"
+      "ERROR: Failed to create download directory:"
+)
+
+# ====== Script keyword boundaries, CRLF scripts and >12 monthNames error ===
+ADD_CLI_TEST(
+   NAME   bibtexconv-script-keyword-boundaries-crlf-and-monthnames-max
+   LABELS bibtexconv
+   WRITE_FILES
+      "crlf.export"     "# Comment with CRLF\r\nciteAll   \t\r\nclear  \r\nutf8Style \t\r\nxmlStyle   \r\ntemplatenew\t \r\ntemplate %{label}\\n\r\ncite SingleRFC5351\r\nexport   \t\r\n"
+      "badkw.export"    "citeAllExtra\n"
+      "months13.export" "monthNames M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M11 M12 M13\n"
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib"
+                   -q -C "CrlfOut.txt"
+   INPUT_FILE      "crlf.export"
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_2    "badkw.export"
+   EXPECTED_EXIT_2 NONZERO
+   COMMAND_3       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_3    "months13.export"
+   EXPECTED_EXIT_3 NONZERO
+   STDERR_REGEX
+      "ERROR: Bad command 'citeAllExtra'!"
+      "ERROR: There are only 12 month names possible in monthNames!"
+   EXPECTED_FILES  "CrlfOut.txt"
+   FILE_REGEX_CHECKS
+      "CrlfOut.txt" "^SingleRFC5351"
+)
+
+# ====== Deprecated template placeholders, fallbacks and subdivisions =======
+ADD_CLI_TEST(
+   NAME   bibtexconv-template-deprecated-placeholders-and-fallbacks
+   LABELS bibtexconv
+   WRITE_FILES
+      "Fallbacks.bib" [=[
+@Book{ SubDay1,
+   author = "Jane Doe",
+   title = "First on Same Day",
+   publisher = "ShortPub",
+   howpublished = "Booklet Form",
+   year = "2025",
+   month = sep,
+   day = "10",
+   language = "english",
+   isbn = "978-3-16-148410-0",
+   note = "{ISBN} 978-3-16-148410-0",
+   url = "https://example.org/doc.xml",
+   url.mime = "application/xml",
+   url.size = "2048",
+   url.md5 = "0123456789abcdef0123456789abcdef"
+}
+@Misc{ SubDay2,
+   author = "Bob Builder",
+   title = "Middle on Same Day",
+   year = "2025",
+   month = sep,
+   day = "10",
+   language = "klingon",
+   note = "Visible regular note",
+   url = "https://example.org/archive.zip",
+   url.mime = "application/zip",
+   url.size = "1024"
+}
+@Misc{ SubDay3,
+   author = "Carol Last",
+   title = "Third on Same Day",
+   year = "2025",
+   month = sep,
+   day = "10",
+   url = "https://example.org/readme.txt",
+   url.mime = "text/plain",
+   url.size = "512"
+}
+]=]
+      "dep.export" [=[
+templatenew
+template+ %{label}\t%%/%{%}/é—📘
+template+ \|[PUB=%$]\|[NOTE=%{note}|NONOTE]
+template+ \|[CL=%{content-language}|NOCL]\|[XL=%{xml-language}|NOXL]
+template+ \|[T=%{url.type}/DL=%{download-file-name}]
+template+ \|[EMPTY:(true%{exec})|WAS_EMPTY]
+template+ \|[DEP:%a%{author-give-name}%A][/%{how-published}][/%{url-md5}][/%{url-mime}][/%{url-type}][/%{url-size-kib}]
+template+ [%{within-subdivision-month}\|WM][%{within-subdivision-day}\|WD]\n
+cite SubDay1
+cite SubDay2
+cite SubDay3
+export
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "Fallbacks.bib"
+                  -q -C "FallbacksOut.txt"
+   INPUT_FILE     "dep.export"
+   STDERR_REGEX
+      "WARNING: author-give-name is deprecated, use author-given-name instead!"
+      "WARNING: how-published is deprecated, use howpublished instead!"
+      "WARNING: url-md5 is deprecated, use url\\.md5 instead!"
+      "WARNING: url-mime is deprecated, use url\\.mime instead!"
+      "WARNING: url-type is deprecated, use url\\.type instead!"
+      "WARNING: url-size-\\* is deprecated, use url\\.size\\.\\* instead!"
+   EXPECTED_FILES "FallbacksOut.txt"
+   FILE_REGEX_CHECKS
+      "FallbacksOut.txt" "SubDay1\t%/%/é—📘\\|PUB=ShortPub\\|NONOTE\\|CL=english\\|XL=en\\|T=XML/DL=SubDay1\\.xml\\|WAS_EMPTY\\|DEP:Jane/Booklet Form/0123456789abcdef0123456789abcdef/application/xml/XML/2"
+      "FallbacksOut.txt" "SubDay2\t%/%/é—📘\\|\\|NOTE=Visible regular note\\|CL=klingon\\|NOXL\\|T=application/zip/DL=SubDay2data\\|WAS_EMPTY\\|DEP:Bob/application/zip/application/zip/1\\|WM\\|WD"
+      "FallbacksOut.txt" "SubDay3\t%/%/é—📘\\|\\|NONOTE\\|NOCL\\|NOXL\\|T=TXT/DL=SubDay3\\.txt\\|WAS_EMPTY"
+   FILE_NOT_REGEX_CHECKS
+      "FallbacksOut.txt" "SubDay1[^\n]*\\|WM"
+      "FallbacksOut.txt" "SubDay1[^\n]*\\|WD"
+      "FallbacksOut.txt" "SubDay3[^\n]*\\|WM"
+      "FallbacksOut.txt" "SubDay3[^\n]*\\|WD"
+)
+
+# ====== Template nested/unmatched/unclosed author loop errors ==============
+ADD_CLI_TEST(
+   NAME   bibtexconv-template-loop-errors
+   LABELS bibtexconv
+   WRITE_FILES
+      "NoAuthor.bib"  "@Misc{ NoAuthor2025, title = \"No Author\", year = \"2025\" }\n"
+      "nested.export" "templatenew\ntemplate %a%{author-family-name}%a%A%A\nciteAll\nexport\n"
+      "unopen.export" "templatenew\ntemplate %A\nciteAll\nexport\n"
+      "noend.export"  "templatenew\ntemplate %a%{author-family-name}\nciteAll\nexport\n"
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE      "nested.export"
+   EXPECTED_EXIT   NONZERO
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_2    "unopen.export"
+   EXPECTED_EXIT_2 NONZERO
+   COMMAND_3       "$<TARGET_FILE:bibtexconv>" "NoAuthor.bib" -q
+   INPUT_FILE_3    "noend.export"
+   EXPECTED_EXIT_3 NONZERO
+   STDERR_REGEX
+      "ERROR: Unexpected author loop begin %a -> an author loop is still open!"
+      "ERROR: Unexpected author loop end %A -> %a author loop begin needed first!"
+      "ERROR: Missing %A / %\\{end-author-loop\\} in custom printing template!"
+)
+
+# ====== Template unexpected ')', outside-block is? and bad subdivision =====
+ADD_CLI_TEST(
+   NAME   bibtexconv-template-context-and-subdivision-errors
+   LABELS bibtexconv
+   WRITE_FILES
+      "badparen.export" "templatenew\ntemplate )\nciteAll\nexport\n"
+      "outis.export"    "templatenew\ntemplate %{is?2025}\nciteAll\nexport\n"
+      "badsub.export"   "templatenew\ntemplate [%{begin-subdivision-week}]\nciteAll\nexport\n"
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE      "badparen.export"
+   EXPECTED_EXIT   NONZERO
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_2    "outis.export"
+   EXPECTED_EXIT_2 NONZERO
+   COMMAND_3       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_3    "badsub.export"
+   EXPECTED_EXIT_3 NONZERO
+   STDERR_REGEX
+      "ERROR: Unexpected '\\)' in custom printing template!"
+      "ERROR: Conditional placeholder '%\\{is\\?2025\\}' outside block in custom printing template!"
+      "ERROR: Unexpected % placeholder 'begin-subdivision-week' in subdivision part of custom printing template!"
+)
+
+# ====== Outside-block %{map:...}, %{exec} and trailing '%' in export =======
+ADD_CLI_TEST(
+   NAME   bibtexconv-template-outside-block-map-exec-and-trailing-percent
+   LABELS bibtexconv
+   WRITE_FILES
+      "outmap.export"   "templatenew\ntemplate %{map:auth}\nciteAll\nexport\n"
+      "outexec.export"  "templatenew\ntemplate %{exec}\nciteAll\nexport\n"
+      "trailpct.export" "templatenew\ntemplate %{name}\nciteAll\nexport Trail%\n"
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE      "outmap.export"
+   EXPECTED_EXIT   NONZERO
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_2    "outexec.export"
+   EXPECTED_EXIT_2 NONZERO
+   COMMAND_3       "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib" -q
+   INPUT_FILE_3    "trailpct.export"
+   EXPECTED_EXIT_3 NONZERO
+   STDERR_REGEX
+      "ERROR: Mapping placeholder '%\\{map:auth\\}' outside block in custom printing template!"
+      "ERROR: Placeholder '%\\{exec\\}' outside block in custom printing template!"
+      "ERROR: Bad naming template \"Trail%\"!"
+)
+
+# ====== URL check HTTP 404, UPDATED diagnostics, C->TXT and -D backfill ====
+ADD_CLI_TEST(
+   NAME      bibtexconv-check-urls-http-404-updates-and-backfill
+   LABELS    bibtexconv
+   MAKE_DIRS "empty_srv" "Downloads"
+   WRITE_FILES
+      "payloads/c-rfc.txt" [=[
+#include <stdio.h>
+int main(void)
+{
+   return 0@SEMICOLON@
+}
+]=]
+      "payloads/backfill.pdf" "%PDF-1.4\n%Backfill PDF payload\n%%EOF\n"
+      "UrlCheckCases.bib" [=[
+% Top-level comment skipped by checkAllURLs
+
+@Online{ UpdatedEntry2025,
+   author = "Alice",
+   title = "Changed MIME Size and MD5 plus C Source Normalization",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/c-rfc.txt",
+   url.mime = "application/xml",
+   url.size = "99999",
+   url.md5 = "00000000000000000000000000000000"
+}
+@Online{ StickyIgnoreMD5,
+   author = "Bob",
+   title = "Preserves Ignore MD5 Without -w",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/backfill.pdf",
+   url.mime = "application/pdf",
+   url.size = "36",
+   url.md5 = "ignore"
+}
+@Online{ BackfillMissingDownload,
+   author = "Carol",
+   title = "Metadata Present But File Missing From Downloads",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/backfill.pdf",
+   url.mime = "application/pdf",
+   url.size = "36",
+   url.checked = "2025-01-01 00:00:00 UTC"
+}
+]=]
+      "interactive-check.export" "citeAll\nexport\n"
+   COMMAND       "${PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/with-http-server.py"
+                 "empty_srv"
+                 "${TESTDATA_DIR}/LocalURLReferences.bib.in"
+                 "LocalURL404.bib"
+                 --
+                 "$<TARGET_FILE:bibtexconv>" "LocalURL404.bib"
+                 --check-urls --non-interactive
+   EXPECTED_EXIT NONZERO
+   COMMAND_2     "$<TARGET_FILE:bibtexconv>" "UrlCheckCases.bib"
+                 -U -u -D "Downloads"
+                 -B "UrlCases1.bib" -C "InteractiveCheck.txt" -q
+   INPUT_FILE_2  "interactive-check.export"
+   COMMAND_3     "$<TARGET_FILE:bibtexconv>" "UrlCases1.bib"
+                 -U -u -D "Downloads"
+                 -B "UrlCases2.bib" --non-interactive
+   STDERR_REGEX
+      "FAILED http://127\\.0\\.0\\.1:[^\n]*/sample-paper\\.pdf - HTTP returns code 404!"
+      "UPDATED file://[^\n]*/payloads/c-rfc\\.txt: old mime type has been application/xml, new type mime is text/plain"
+      "UPDATED file://[^\n]*/payloads/c-rfc\\.txt: old size has been 99999, new size is "
+      "UPDATED file://[^\n]*/payloads/c-rfc\\.txt: old MD5 has been 00000000000000000000000000000000, new MD5 is "
+      "Skipping URL of BackfillMissingDownload \\(already available as Downloads/BackfillMissingDownload\\.pdf\\)\\."
+   EXPECTED_FILES
+      "UrlCases1.bib"
+      "UrlCases2.bib"
+      "Downloads/UpdatedEntry2025.txt"
+      "Downloads/BackfillMissingDownload.pdf"
+   COMPARE_BIB_FILES "UrlCases1.bib" "UrlCases2.bib"
+   FILE_REGEX_CHECKS
+      "UrlCases1.bib" "url\\.mime = \"text/plain\""
+      "UrlCases1.bib" "url\\.md5 = \"ignore\""
+)
+
+# ====== Full LaTeX accent, caron, macron, cedilla and ligature table =======
+ADD_CLI_TEST(
+   NAME   bibtexconv-latex-accents-ligatures-and-symbol-table
+   LABELS bibtexconv
+   WRITE_FILES
+      "Accents.bib" [=[
+@Misc{ Accents1,
+   author = "Alice",
+   title = "{\"a}{\"o}{\"u}{\"A}{\"O}{\"U} {\'a}{\'A}{\'e}{\'E}{\'i}{\'\i}{\'I}{\"i}{\"\i}{\"I}{\'o}{\'O}{\'u}{\'U}{\'y}{\'Y}{\"y}{\"Y}",
+   note = "{\`a}{\`A}{\`e}{\`E}{\`i}{\`\i}{\`I}{\`o}{\`O}{\`u}{\`U} {^e}{\^e}{^E}{\^E}{^u}{\^u}{^U}{\^U}{^i}{\^i}{\^\i}{^I}{\^I}{^o}{\^o}{^O}{\^O}{^a}{\^a}{^A}{\^A}",
+   year = "2025"
+}
+@Misc{ Accents2,
+   author = "Bob",
+   title = "{~a}{\~a}{~A}{\~A}{~n}{\~n}{~N}{\~N}{~o}{\~o}{~O}{\~O}~end",
+   note = "\c{s}\c{S} \={u}\={U} \c{c}\c{C}\C{C} {\'c}{\'C} \v{c}\v{C}\v{e}\v{E}\v{r}\v{R}\v{s}\v{S}\v{z}\v{Z} {\ae}{\AE}{\o}{\O}\r{a}{\aa}\r{A}{\AA}{\ss}\ss{}",
+   year = "2025"
+}
+]=]
+      "accents-utf8.export" [=[
+utf8Style
+nbsp [NB]
+templatenew
+template %{label}: %{title} / %{note}\n
+cite Accents1
+cite Accents2
+export
+]=]
+      "accents-xml.export" [=[
+xmlStyle
+echo <?xml version="1.0" encoding="UTF-8"?>\n<accents>\n
+templatenew
+template <item id="%{label}"><t>%{title}</t><n>%{note}</n></item>\n
+cite Accents1
+cite Accents2
+export
+echo </accents>\n
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "Accents.bib"
+                  -q -C "AccentsUTF8.txt"
+   INPUT_FILE     "accents-utf8.export"
+   COMMAND_2      "$<TARGET_FILE:bibtexconv>" "Accents.bib"
+                  -q -C "AccentsXML.xml"
+   INPUT_FILE_2   "accents-xml.export"
+   EXPECTED_FILES "AccentsUTF8.txt" "AccentsXML.xml"
+   XMLLINT_FILES  "AccentsXML.xml"
+   FILE_REGEX_CHECKS
+      "AccentsUTF8.txt" "Accents1: äöüÄÖÜ áÁéÉííÍïïÏóÓúÚýÝÿŸ / àÀèÈììÌòÒùÙ êêÊÊûûÛÛîîîÎÎôôÔÔââÂÂ"
+      "AccentsUTF8.txt" "Accents2: ããÃÃññÑÑõõÕÕ\\[NB\\]end / şŞ ūŪ çÇÇ ćĆ čČěĚřŘšŠžŽ æÆøØååÅÅßß"
+      "AccentsXML.xml"  "<t>ããÃÃññÑÑõõÕÕ end</t><n>şŞ ūŪ çÇÇ ćĆ čČěĚřŘšŠžŽ æÆøØååÅÅßß</n>"
+)
+
+# ====== XML language table, processBackslash and extractToken escapes ======
+ADD_CLI_TEST(
+   NAME   bibtexconv-xml-languages-and-backslash-escapes
+   LABELS bibtexconv
+   WRITE_FILES
+      "Languages.bib" [=[
+@Misc{ L01, author = "A", title = "T", year = "2025", language = "german" }
+@Misc{ L02, author = "A", title = "T", year = "2025", language = "austrian" }
+@Misc{ L03, author = "A", title = "T", year = "2025", language = "NAUSTRIAN" }
+@Misc{ L04, author = "A", title = "T", year = "2025", language = "USenglish" }
+@Misc{ L05, author = "A", title = "T", year = "2025", language = "american" }
+@Misc{ L06, author = "A", title = "T", year = "2025", language = "UKenglish" }
+@Misc{ L07, author = "A", title = "T", year = "2025", language = "british" }
+@Misc{ L08, author = "A", title = "T", year = "2025", language = "canadian" }
+@Misc{ L09, author = "A", title = "T", year = "2025", language = "australian" }
+@Misc{ L10, author = "A", title = "T", year = "2025", language = "newzealand" }
+@Misc{ L11, author = "A", title = "T", year = "2025", language = "nynorsk" }
+@Misc{ L12, author = "A", title = "T", year = "2025", language = "french" }
+@Misc{ L13, author = "A", title = "T", year = "2025", language = "francais" }
+@Misc{ L14, author = "A", title = "T", year = "2025", language = "italian" }
+@Misc{ L15, author = "A", title = "T", year = "2025", language = "spanish" }
+@Misc{ L16, author = "A", title = "T", year = "2025", language = "portuguese" }
+@Misc{ L17, author = "A", title = "T", year = "2025", language = "swedish" }
+@Misc{ L18, author = "A", title = "T", year = "2025", language = "danish" }
+@Misc{ L19, author = "A", title = "T", year = "2025", language = "dutch" }
+@Misc{ L20, author = "A", title = "T", year = "2025", language = "latin" }
+@Misc{ L21, author = "A", title = "T", year = "2025", language = "chinese" }
+@Misc{ L22, author = "A", title = "T", year = "2025", language = "japanese" }
+@Misc{ L23, author = "A", title = "T", year = "2025", language = "arabic" }
+@Misc{ L24, author = "A", title = "T", year = "2025", language = "farsi" }
+@Misc{ L25, author = "A", title = "T", year = "2025", language = "korean" }
+@Misc{ L26, author = "A", title = "T", year = "2025", language = "russian" }
+@Misc{ L27, author = "A", title = "T", year = "2025", language = "GREEK" }
+]=]
+      "lang.export" [=[
+echo ESC:\ \'\x42\x4Z\x4\q\n
+templatenew
+template %{label}=%{xml-language}[/%{anchor}][/%{custom-1}][/%{custom-2}]\n
+citeAll
+clear
+cite L01 My\ Anchor "Quoted \"Val\"" # inline comment ignored by extractToken
+cite L02 "Unclosed Quoted Anchor
+export
+templatenew
+template %{xml-language},
+clear
+citeAll
+export
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "Languages.bib"
+                  -q -C "LanguagesOut.txt"
+   INPUT_FILE     "lang.export"
+   EXPECTED_FILES "LanguagesOut.txt"
+   FILE_REGEX_CHECKS
+      "LanguagesOut.txt" "^ESC: 'B\\\\x4Z\\\\x4\\\\q"
+      "LanguagesOut.txt" "L01=de/My Anchor/Quoted \"Val\"\n"
+      "LanguagesOut.txt" "L02=de-AT/Unclosed Quoted Anchor\n"
+      "LanguagesOut.txt" "de,de-AT,de-AT,en-US,en-US,en-GB,en-GB,en-CA,en-AU,en-NZ,nn-NO,fr,fr,it,es,pt,sv,da,nl,la,zh-CN,ja-JP,arb,fas,ko,ru,el,"
+   FILE_NOT_REGEX_CHECKS
+      "LanguagesOut.txt" "inline comment"
+)
+
+# ====== URI tilde preservation and out-of-loop / zero-value guards =========
+ADD_CLI_TEST(
+   NAME   bibtexconv-uri-tilde-preservation-and-template-guards
+   LABELS bibtexconv
+   WRITE_FILES
+      "UriAndGuards.bib" [=[
+@Software{ UriEntry2025,
+   author = "Thomas Dreibholz",
+   title = "Title~With~Tilde",
+   year = "2025",
+   month = "invalidmonth",
+   url = "https://www.nntb.no/~dreibh/bibtexconv/",
+   doi = "10.1000/~dreibh",
+   urn = "urn:example:~dreibh",
+   file = "https://example.org/~dreibh/file.pdf",
+   repository = "https://git.example.org/~dreibh/repo.git",
+   url.size = "0"
+}
+]=]
+      "uri.export" [=[
+nbsp \x26nbsp@SEMICOLON@
+linebreak <BR>
+templatenew
+template+ T=%{title}\|U=%{url}\|D=%{doi}\|N=%{urn}\|F=%{file}\|R=%{repository}
+template+ \|OUT=[%{author-family-name}|NOFAM]/[%{author-given-name}|NOGIV]/[%{author-initials}|NOINI]
+template+ /[%{is-first-author?}Y|N][%{is-not-first-author?}Y|N][%{is-last-author?}Y|N][%{is-not-last-author?}Y|N]
+template+ \|SZ=[%{url.size.b}|ZEROSZ]\|MN=[%{month-name}|BADMON]/%{month-number}\n
+cite UriEntry2025
+export
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "UriAndGuards.bib"
+                  -q -C "UriOut.txt"
+   INPUT_FILE     "uri.export"
+   STDERR_REGEX   "WARNING: Entry UriEntry2025 has probably invalid \"month\" section"
+   EXPECTED_FILES "UriOut.txt"
+   FILE_REGEX_CHECKS
+      "UriOut.txt" "T=Title@NBSP@With@NBSP@Tilde"
+      "UriOut.txt" "U=https://www\\.nntb\\.no/~dreibh/bibtexconv/"
+      "UriOut.txt" "D=10\\.1000/~dreibh\\|N=urn:example:~dreibh\\|F=https://example\\.org/~dreibh/file\\.pdf\\|R=https://git\\.example\\.org/~dreibh/repo\\.git"
+      "UriOut.txt" "OUT=NOFAM/NOGIV/NOINI/NNNN\\|SZ=ZEROSZ\\|MN=BADMON/0"
+)
+
+# ====== Series/abstract braces, '--' dash file, >8 sort keys and -b/-x err =
+ADD_CLI_TEST(
+   NAME   bibtexconv-series-abstract-braces-and-separate-io-errors
+   LABELS bibtexconv
+   WRITE_FILES
+      "-DashInput.bib" [=[
+@InCollection{ BraceTest2025,
+   author = "Alice",
+   title = "{Alpha} and {Beta}",
+   booktitle = "Collection Book",
+   series = "Lecture Notes Series",
+   abstract = "Detailed abstract with {Braces}.",
+   publisher = "Test Press",
+   year = "2025",
+   month = sep,
+   day = "10",
+   volume = "1",
+   number = "2",
+   chapter = "3",
+   pages = "1--5",
+   edition = "2nd",
+   note = "Extra"
+}
+]=]
+      "sort9.export" [=[
+templatenew
+template %{label}\n
+citeAll
+sort year/A month/A day/A volume/A number/A chapter/A pages/A edition/A note/A
+export
+]=]
+   COMMAND           "$<TARGET_FILE:bibtexconv>" --non-interactive
+                     "--export-to-bibtex=DashPass1.bib" -- "-DashInput.bib"
+   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "DashPass1.bib"
+                     -C "Sort9Out.txt" -b "missing_dir/sub-" -q
+   INPUT_FILE_2      "sort9.export"
+   EXPECTED_EXIT_2   NONZERO
+   COMMAND_3         "$<TARGET_FILE:bibtexconv>" "DashPass1.bib"
+                     -x "missing_dir/sub." --non-interactive
+   EXPECTED_EXIT_3   NONZERO
+   STDERR_REGEX
+      "ERROR: Unable to create BibTeX file missing_dir/sub-BraceTest2025\\.bib!"
+      "ERROR: Unable to create XML file missing_dir/sub\\.BraceTest2025\\.xml!"
+   EXPECTED_FILES    "DashPass1.bib" "Sort9Out.txt"
+   FILE_REGEX_CHECKS
+      "DashPass1.bib" "title = \"\\{\\{Alpha\\} and \\{Beta\\}\\}\""
+      "DashPass1.bib" "series = \"\\{Lecture Notes Series\\}\""
+      "DashPass1.bib" "abstract = \"\\{Detailed abstract with \\{Braces\\}\\.\\}\""
+      "Sort9Out.txt"  "^BraceTest2025"
+)
+
+# ====== URL check mkdir + single-quote shellQuote and same-size MD5 -w =====
+ADD_CLI_TEST(
+   NAME   bibtexconv-check-urls-mkdir-shellquote-and-xml-md5-ignore
+   LABELS bibtexconv
+   WRITE_FILES
+      "payloads/quoted.pdf"    "%PDF-1.4\n%Single-quote dir test\n%%EOF\n"
+      "payloads/samesize.html" "<!DOCTYPE html>\n<html><body>BBBB</body></html>\n"
+      "payloads/samesize.xml"  "<?xml version=\"1.0\"?><root>BBBBBBBB</root>\n"
+      "QuoteAndMd5.bib" [=[
+@Online{ QuoteDirTest2025,
+   author = "Alice",
+   title = "Download Directory With Quote and Space",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/quoted.pdf"
+}
+@Online{ SameSizeHtml2025,
+   author = "Bob",
+   title = "Same Size Changed MD5 HTML",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/samesize.html",
+   url.mime = "text/html",
+   url.size = "47",
+   url.md5 = "00000000000000000000000000000000"
+}
+@Online{ SameSizeXml2025,
+   author = "Carol",
+   title = "Same Size Changed MD5 XML",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/samesize.xml",
+   url.mime = "application/xml",
+   url.size = "43",
+   url.md5 = "11111111111111111111111111111111"
+}
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "QuoteAndMd5.bib"
+                  -U -w -D "Auto'Dir Space"
+                  -B "QuoteAndMd5Out.bib" --non-interactive
+   STDERR_REGEX
+      "\\[MD5 change for HTML/XML document -> setting url\\.md5=\"ignore\"\\]"
+   STDERR_NOT_REGEX
+      "Size change for HTML/XML document"
+   EXPECTED_FILES
+      "QuoteAndMd5Out.bib"
+      "Auto'Dir Space/QuoteDirTest2025.pdf"
+   FILE_REGEX_CHECKS
+      "QuoteAndMd5Out.bib" "url\\.md5 = \"ignore\""
+)
