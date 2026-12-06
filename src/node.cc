@@ -31,6 +31,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <ctype.h>
+
+#include <vector>
 
 #include "node.h"
 #include "unification.h"
@@ -44,7 +47,7 @@ static Node* createNode(const char* label)
    if(node == nullptr) {
       yyerror("out of memory");
    }
-   node->keyword  = label;
+   node->keyword  = (label != nullptr) ? label : "";
    node->number   = 0;
    node->prev     = nullptr;
    node->next     = nullptr;
@@ -93,7 +96,7 @@ void dumpNode(Node* node)
    Node* child;
 
    puts("---- DUMP ----");
-   do {
+   while(node != nullptr) {
       printf("[%s] %s:\n", node->value.c_str(), node->keyword.c_str());
       child = node->child;
       while(child != nullptr) {
@@ -101,7 +104,7 @@ void dumpNode(Node* node)
          child = child->next;
       }
       node = node->next;
-   } while(node != nullptr);
+   }
    puts("--------------");
 }
 
@@ -109,10 +112,13 @@ void dumpNode(Node* node)
 // ###### Find node #########################################################
 Node* findNode(Node* node, const char* keyword)
 {
+   if(keyword == nullptr) {
+      return nullptr;
+   }
    const std::string keywordToFind(keyword);
 
    while(node != nullptr) {
-      if(node->keyword == keywordToFind) {
+      if( (node->value != "Comment") && (node->keyword == keywordToFind) ) {
          return node;
       }
       node = node->next;
@@ -124,6 +130,9 @@ Node* findNode(Node* node, const char* keyword)
 // ###### Find child node ###################################################
 Node* findChildNode(Node* node, const char* childKeyword)
 {
+   if( (node == nullptr) || (childKeyword == nullptr) ) {
+      return nullptr;
+   }
    Node*             child;
    const std::string keywordToFind(childKeyword);
 
@@ -141,6 +150,9 @@ Node* findChildNode(Node* node, const char* childKeyword)
 // ###### Count child nodes #################################################
 size_t countChildNodes(const Node* node, const char* childKeyword)
 {
+   if( (node == nullptr) || (childKeyword == nullptr) ) {
+      return 0;
+   }
    const Node*       child;
    const std::string keywordToFind(childKeyword);
    size_t            count = 0;
@@ -159,53 +171,61 @@ size_t countChildNodes(const Node* node, const char* childKeyword)
 // ###### Make publication collection #######################################
 Node* makePublicationCollection(Node* node1, Node* node2)
 {
+   if(node1 == nullptr) {
+      return node2;
+   }
+
    // ====== If there is already an existing node, clear and use it =========
-   Node* n = node2;
-   while(n != nullptr) {
-      if(n->keyword == node1->keyword) {
+   if(node1->value != "Comment") {
+      Node* n = node2;
+      while(n != nullptr) {
+         if( (n->value != "Comment") && (n->keyword == node1->keyword) ) {
 
-         const Node* oldTitle = findChildNode(node1, "title");
-         Node*       newTitle = findChildNode(n, "title");
-         if( (oldTitle != nullptr) && (newTitle != nullptr) && (oldTitle->value != newTitle->value) ) {
-            fprintf(stderr, "NOTE: Duplicate entry %s; keeping the old title but updating the rest!\nOld = \"%s\"\nNew = \"%s\"\n",
-                    n->keyword.c_str(),
-                    oldTitle->value.c_str(),
-                    newTitle->value.c_str());
-            newTitle->value = oldTitle->value;
-         }
-         else {
-            fprintf(stderr, "NOTE: Duplicate entry %s, only keeping the latest one!\n",
-                    n->keyword.c_str());
-         }
-
-         // node1 is old. Remove its contents, but reuse it for newer data.
-         freeNode(node1->child);
-         node1->child = n->child;
-         n->child     = nullptr;
-
-         // Get rid of old node n.
-         if(n->prev) {
-            n->prev->next = n->next;
-         }
-         if(n->next) {
-            n->next->prev = n->prev;
-            if(n == node2) {
-               node2 = n->next;
+            const Node* oldTitle = findChildNode(node1, "title");
+            Node*       newTitle = findChildNode(n, "title");
+            if( (oldTitle != nullptr) && (newTitle != nullptr) && (oldTitle->value != newTitle->value) ) {
+               fprintf(stderr, "NOTE: Duplicate entry %s; keeping the old title but updating the rest!\nOld = \"%s\"\nNew = \"%s\"\n",
+                       n->keyword.c_str(),
+                       oldTitle->value.c_str(),
+                       newTitle->value.c_str());
+               newTitle->value = oldTitle->value;
             }
-         }
-         else {
-            if(n == node2) {
-               node2 = nullptr;
+            else {
+               fprintf(stderr, "NOTE: Duplicate entry %s, only keeping the latest one!\n",
+                       n->keyword.c_str());
             }
-         }
-         delete n;
 
-         break;
+            // node1 is old. Remove its contents, but reuse it for newer data.
+            freeNode(node1->child);
+            node1->value = n->value;
+            node1->child = n->child;
+            n->child     = nullptr;
+
+            // Get rid of old node n.
+            if(n->prev) {
+               n->prev->next = n->next;
+            }
+            if(n->next) {
+               n->next->prev = n->prev;
+               if(n == node2) {
+                  node2 = n->next;
+               }
+            }
+            else {
+               if(n == node2) {
+                  node2 = nullptr;
+               }
+            }
+            delete n;
+
+            break;
+         }
+         n = n->next;
       }
-      n = n->next;
    }
 
    // ====== Add a new node =================================================
+   node1->prev = nullptr;
    if(node2) {
       node2->prev = node1;
    }
@@ -217,8 +237,8 @@ Node* makePublicationCollection(Node* node1, Node* node2)
 // ###### Node comparison function ##########################################
 int nodeComparisonFunction(const void* node1ptr, const void* node2ptr)
 {
-   const Node* node1 = *((Node**)node1ptr);
-   const Node* node2 = *((Node**)node2ptr);
+   const Node* node1 = *((const Node* const*)node1ptr);
+   const Node* node2 = *((const Node* const*)node2ptr);
    if(node1->priority > node2->priority) {
       return -1;
    }
@@ -240,15 +260,15 @@ static void sortChildren(Node* node)
 {
    Node* child = node->child;
    if(child) {
-      const size_t children = countNodes(child);
-      Node*        sortedChildrenSet[children];
-      size_t       i = 0;
+      const size_t       children = countNodes(child);
+      std::vector<Node*> sortedChildrenSet(children);
+      size_t             i = 0;
       while(child != nullptr) {
          sortedChildrenSet[i++] = child;
          child = child->next;
       }
 
-      qsort((void*)&sortedChildrenSet[0], children, sizeof(sortedChildrenSet[0]), nodeComparisonFunction);
+      qsort(sortedChildrenSet.data(), children, sizeof(Node*), nodeComparisonFunction);
 
       for(i = 0; i < children; i++) {
          if(i < children - 1) {
@@ -277,11 +297,19 @@ Node* addOrUpdateChildNode(Node* node, const char* childKeyword, const char* val
       child = makePublicationInfoItem(childKeyword, value);
       assert(child != nullptr);
       child->next = node->child;
+      if(node->child != nullptr) {
+         node->child->prev = child;
+      }
       node->child = child;
       sortChildren(node);
    }
    else {
       child->value = value;
+      if(child->value == "") {
+         child->keyword  = "removeme";
+         child->priority = 0;
+         sortChildren(node);
+      }
    }
    return child;
 }
@@ -380,15 +408,12 @@ Node* makePublication(const char* type, const char* label, Node* publicationInfo
       if(author != nullptr) {
          unifyAuthor(publication, author);
       }
-      else {
-         fprintf(stderr, "WARNING: Entry %s has no \"author\" section!\n" , label);
-      }
 
       Node* booktitle = findChildNode(publication, "booktitle");
       if(booktitle != nullptr) {
          unifyBookTitle(publication, booktitle);
       }
-      Node* howPublished = findChildNode(publication, "howPublished");
+      Node* howPublished = findChildNode(publication, "howpublished");
       if(howPublished != nullptr) {
          unifyBookTitle(publication, howPublished);
       }
@@ -435,6 +460,7 @@ Node* makePublication(const char* type, const char* label, Node* publicationInfo
 Node* makePublicationInfo(Node* node1, Node* node2)
 {
    if(node1 != nullptr) {
+      node1->prev = nullptr;
       if(node2 != nullptr) {
          node2->prev = node1;
          node1->next = node2;
@@ -442,6 +468,9 @@ Node* makePublicationInfo(Node* node1, Node* node2)
       return node1;
    }
    else {
+      if(node2 != nullptr) {
+         node2->prev = nullptr;
+      }
       return node2;
    }
 }
@@ -452,14 +481,12 @@ Node* makePublicationInfoItem(const char* keyword, const char* value)
 {
    Node*        node          = createNode("PublicationInfoItem");
    const size_t keywordLength = strlen(keyword);
-   char         keywordString[keywordLength + 1];
-   size_t       i;
+   std::string  keywordString(keywordLength, '\0');
 
    // ====== Create new entry ===============================================
-   for(i = 0;i < keywordLength;i++) {
-      keywordString[i] = tolower(keyword[i]);
+   for(size_t i = 0; i < keywordLength; i++) {
+      keywordString[i] = (char)tolower((unsigned char)keyword[i]);
    }
-   keywordString[keywordLength] = 0x00;
 
    node->keyword = keywordString;
    node->value   = value;

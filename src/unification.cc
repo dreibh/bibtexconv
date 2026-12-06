@@ -30,12 +30,40 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include <algorithm>
 #include <cctype>
 
 #include "unification.h"
 #include "stringhandling.h"
+
+
+// ###### Advance index across a valid multi-byte UTF-8 sequence ############
+static bool skipUTF8Sequence(const std::string& str, size_t& index)
+{
+   const size_t        length = str.size();
+   const unsigned char c0     = (unsigned char)str[index];
+   if( ((c0 & 0xE0) == 0xC0) && (index + 1 < length) &&
+       ((((unsigned char)str[index + 1]) & 0xC0) == 0x80) ) {
+      index += 1;
+      return true;
+   }
+   else if( ((c0 & 0xF0) == 0xE0) && (index + 2 < length) &&
+            ((((unsigned char)str[index + 1]) & 0xC0) == 0x80) &&
+            ((((unsigned char)str[index + 2]) & 0xC0) == 0x80) ) {
+      index += 2;
+      return true;
+   }
+   else if( ((c0 & 0xF8) == 0xF0) && (index + 3 < length) &&
+            ((((unsigned char)str[index + 1]) & 0xC0) == 0x80) &&
+            ((((unsigned char)str[index + 2]) & 0xC0) == 0x80) &&
+            ((((unsigned char)str[index + 3]) & 0xC0) == 0x80) ) {
+      index += 3;
+      return true;
+   }
+   return false;
+}
 
 
 // ###### Extract initials from given name(s) ###############################
@@ -47,7 +75,7 @@ static void extractAuthorInitials(std::string& givenNameFull,
    bool         empty   = true;
 
    givenNameInitials = "";
-   for(size_t i = 0;i < length;i++) {
+   for(size_t i = 0; i < length; i++) {
       if( (givenNameFull[i] == ' ') || (givenNameFull[i] == '~') ) {
          extract = true;
       }
@@ -76,7 +104,7 @@ static void extractAuthorInitials(std::string& givenNameFull,
             }
             else if( (((unsigned char)givenNameFull[i]) & 0x80) == 0 ) {
                // Regular 1-byte character
-              givenNameInitials += givenNameFull[i];
+               givenNameInitials += givenNameFull[i];
             }
             else {
                // Invalid!
@@ -87,7 +115,7 @@ static void extractAuthorInitials(std::string& givenNameFull,
          }
       }
    }
-   for(size_t i = 0;i < length;i++) {
+   for(size_t i = 0; i < length; i++) {
       if( (givenNameFull[i] == '.') &&
           (i + 1 < length)          &&
           (givenNameFull[i + 1] == ' ') ) {
@@ -111,7 +139,7 @@ static void splitAuthor(std::string& author,
       author.replace(pos, 1, " ");
    }
 
-   if( author[0] == '{') {   // Special name in brackets, e.g. "{R Development Core Team}".
+   if( (!author.empty()) && (author[0] == '{') ) {   // Special name in brackets, e.g. "{R Development Core Team}".
       familyName    = author;
       givenNameFull = givenNameInitials = "";
    }
@@ -126,7 +154,7 @@ static void splitAuthor(std::string& author,
          pos = author.rfind("~");
       }
       if(pos == std::string::npos) {   // Family Name only
-         familyName     = author;
+         familyName    = author;
          givenNameFull = givenNameInitials = "";
       }
       else {   // Given Name(s) + Family Name
@@ -168,6 +196,8 @@ static void splitAuthor(std::string& author,
 // ###### Unify "author" section ############################################
 void unifyAuthor(Node* publication, Node* author)
 {
+   (void)publication;
+
    std::string currentAuthor;
    std::string givenNameFull;
    std::string givenNameInitials;
@@ -214,6 +244,8 @@ void unifyAuthor(Node* publication, Node* author)
 // ###### Unify "booktitle" section #########################################
 void unifyBookTitle(Node* publication, Node* booktitle)
 {
+   (void)publication;
+
    size_t pos;
    while( (pos = booktitle->value.find(" (")) != std::string::npos ) {
       booktitle->value.replace(pos, 1, "~");
@@ -228,18 +260,26 @@ void unifyISBN(Node* publication, Node* isbn)
    std::string number = "";
    size_t      length = isbn->value.size();
    for(size_t i = 0; i < length; i++) {
-      if((isbn->value[i] < 0) && (i + 1 < length)) {
-         i++;
+      if(((unsigned char)isbn->value[i]) >= 0x80) {
+         if(!skipUTF8Sequence(isbn->value, i)) {
+            fprintf(stderr, "WARNING: Entry %s has invalid characters in \"isbn\" section (isbn=%s)!\n",
+                    publication->keyword.c_str(), isbn->value.c_str());
+            return;
+         }
       }
-      else if( ((isbn->value[i] >= '0') && (isbn->value[i] <= '9')) ||
-               ((isbn->value[i] == 'X') && (i == length - 1)) ) {
+      else if( (isbn->value[i] >= '0') && (isbn->value[i] <= '9') ) {
          number += isbn->value[i];
+      }
+      else if( ((isbn->value[i] == 'X') || (isbn->value[i] == 'x')) &&
+               (i == length - 1) ) {
+         isbn->value[i] = 'X';
+         number += 'X';
       }
       else if(isbn->value[i] == '-') {
 
       }
       else {
-         fprintf(stderr, "WARNING: Entry %s has invalid characters in \"isbn\" section (isbn=%s)!\n" ,
+         fprintf(stderr, "WARNING: Entry %s has invalid characters in \"isbn\" section (isbn=%s)!\n",
                  publication->keyword.c_str(), isbn->value.c_str());
          return;
       }
@@ -258,7 +298,7 @@ void unifyISBN(Node* publication, Node* isbn)
       char value = ((checksum < 10) ? ((char)checksum + '0') : 'X');
 
       if(value != number[9]) {
-         fprintf(stderr, "WARNING: Entry %s has invalid ISBN-10 in \"isbn\" section (isbn=%s; checksum=%c)\n" ,
+         fprintf(stderr, "WARNING: Entry %s has invalid ISBN-10 in \"isbn\" section (isbn=%s; checksum=%c)\n",
                  publication->keyword.c_str(), isbn->value.c_str(), value);
       }
    }
@@ -282,12 +322,12 @@ void unifyISBN(Node* publication, Node* isbn)
       char value = (char)checksum + '0';
 
       if(value != number[12]) {
-         fprintf(stderr, "WARNING: Entry %s has invalid ISBN-13 in \"isbn\" section (isbn=%s; checksum=%c)\n" ,
+         fprintf(stderr, "WARNING: Entry %s has invalid ISBN-13 in \"isbn\" section (isbn=%s; checksum=%c)\n",
                  publication->keyword.c_str(), isbn->value.c_str(), value);
       }
    }
    else {
-      fprintf(stderr, "WARNING: Entry %s has no ISBN-10 or ISBN-13 in \"isbn\" section (isbn=%s -> %s)\n" ,
+      fprintf(stderr, "WARNING: Entry %s has no ISBN-10 or ISBN-13 in \"isbn\" section (isbn=%s -> %s)\n",
               publication->keyword.c_str(), isbn->value.c_str(), number.c_str());
       return;
    }
@@ -301,18 +341,26 @@ void unifyISSN(Node* publication, Node* issn)
    std::string number = "";
    size_t      length = issn->value.size();
    for(size_t i = 0; i < length; i++) {
-      if((issn->value[i] < 0) && (i + 1 < length)) {
-         i++;
+      if(((unsigned char)issn->value[i]) >= 0x80) {
+         if(!skipUTF8Sequence(issn->value, i)) {
+            fprintf(stderr, "WARNING: Entry %s has invalid characters in \"issn\" section (issn=%s)!\n",
+                    publication->keyword.c_str(), issn->value.c_str());
+            return;
+         }
       }
-      else if( ((issn->value[i] >= '0') && (issn->value[i] <= '9')) ||
-               ((issn->value[i] == 'X') && (i == issn->value.size() - 1)) ) {
+      else if( (issn->value[i] >= '0') && (issn->value[i] <= '9') ) {
          number += issn->value[i];
+      }
+      else if( ((issn->value[i] == 'X') || (issn->value[i] == 'x')) &&
+               (i == length - 1) ) {
+         issn->value[i] = 'X';
+         number += 'X';
       }
       else if(issn->value[i] == '-') {
 
       }
       else {
-         fprintf(stderr, "WARNING: Entry %s has invalid characters in \"issn\" section (issn=%s)!\n" ,
+         fprintf(stderr, "WARNING: Entry %s has invalid characters in \"issn\" section (issn=%s)!\n",
                  publication->keyword.c_str(), issn->value.c_str());
          return;
       }
@@ -323,7 +371,6 @@ void unifyISSN(Node* publication, Node* issn)
       unsigned int checksum = 0;
       for(size_t i = 0; i < 7; i++) {
          checksum += (8 - i) * ((number[i] == 'X') ? 10 : (number[i] - '0'));
-
       }
       checksum = 11 - checksum % 11;
       if(checksum == 11) {
@@ -332,12 +379,12 @@ void unifyISSN(Node* publication, Node* issn)
       char value = ((checksum < 10) ? ((char)checksum + '0') : 'X');
 
       if(value != number[7]) {
-         fprintf(stderr, "WARNING: Entry %s has invalid ISSN-10 in \"issn\" section (issn=%s; checksum=%c)\n" ,
+         fprintf(stderr, "WARNING: Entry %s has invalid ISSN in \"issn\" section (issn=%s; checksum=%c)\n",
                  publication->keyword.c_str(), issn->value.c_str(), value);
       }
    }
    else {
-      fprintf(stderr, "WARNING: Entry %s has no ISSN in \"issn\" section (issn=%s -> %s)\n" ,
+      fprintf(stderr, "WARNING: Entry %s has no ISSN in \"issn\" section (issn=%s -> %s)\n",
               publication->keyword.c_str(), issn->value.c_str(), number.c_str());
       return;
    }
@@ -347,18 +394,27 @@ void unifyISSN(Node* publication, Node* issn)
 // ###### Unify "year"/"month"/"day" sections ###############################
 void unifyDate(Node* publication, Node* year, Node* month, Node* day)
 {
+   int maxValidYear = 2036;
+   const time_t now = time(nullptr);
+   if(now != (time_t)-1) {
+      struct tm utcNow;
+      if(gmtime_r(&now, &utcNow) != nullptr) {
+         maxValidYear = 1900 + utcNow.tm_year + 10;
+      }
+   }
+
    int yearNumber = 1;
    if(year != nullptr) {
       yearNumber = atol(year->value.c_str());
-      if((yearNumber < 1700) || (yearNumber > 2030)) {
-         fprintf(stderr, "WARNING: Entry %s has probably invalid \"year\" section (year=%d?)!\n" ,
+      if((yearNumber < 1700) || (yearNumber > maxValidYear)) {
+         fprintf(stderr, "WARNING: Entry %s has probably invalid \"year\" section (year=%d?)!\n",
                  publication->keyword.c_str(), yearNumber);
       }
       year->number = yearNumber;
       year->value  = format("%04d", yearNumber);
    }
    else {
-      fprintf(stderr, "WARNING: Entry %s has no \"year\" section, but \"month\" or \"day\"!\n" ,
+      fprintf(stderr, "WARNING: Entry %s has no \"year\" section, but \"month\" or \"day\"!\n",
               publication->keyword.c_str());
    }
 
@@ -367,53 +423,66 @@ void unifyDate(Node* publication, Node* year, Node* month, Node* day)
    if(month != nullptr) {
       std::string monthName(month->value);
       std::transform(monthName.begin(), monthName.end(), monthName.begin(),
-                     [](unsigned char c){ return std::tolower(c); });
-      if( (monthName == "jan") || (monthName == "january") ) {
+                     [](unsigned char c){ return (char)std::tolower(c); });
+      if( (monthName == "jan") || (monthName == "january") ||
+          (monthName == "1")   || (monthName == "01") ) {
          monthNumber = 1;   maxDays = 31;
       }
-      else if( (monthName == "feb") || (monthName == "february") ) {
+      else if( (monthName == "feb") || (monthName == "february") ||
+               (monthName == "2")   || (monthName == "02") ) {
          monthNumber = 2;
-         if( ((yearNumber % 4) == 0) &&
-             ( ((yearNumber % 100) != 0) ||
-               ((yearNumber % 400) == 0) ) ) {
+         if( (year == nullptr) ||
+             ( ((yearNumber % 4) == 0) &&
+               ( ((yearNumber % 100) != 0) ||
+                 ((yearNumber % 400) == 0) ) ) ) {
             maxDays = 29;
          }
          else {
             maxDays = 28;
          }
       }
-      else if( (monthName == "mar") || (monthName == "march") ) {
+      else if( (monthName == "mar") || (monthName == "march") ||
+               (monthName == "3")   || (monthName == "03") ) {
          monthNumber = 3;   maxDays = 31;
       }
-      else if( (monthName == "apr") || (monthName == "april") ) {
+      else if( (monthName == "apr") || (monthName == "april") ||
+               (monthName == "4")   || (monthName == "04") ) {
          monthNumber = 4;   maxDays = 30;
       }
-      else if( (monthName == "may") || (monthName == "may") ) {
+      else if( (monthName == "may") ||
+               (monthName == "5")   || (monthName == "05") ) {
          monthNumber = 5;   maxDays = 31;
       }
-      else if( (monthName == "jun") || (monthName == "june") ) {
+      else if( (monthName == "jun") || (monthName == "june") ||
+               (monthName == "6")   || (monthName == "06") ) {
          monthNumber = 6;   maxDays = 30;
       }
-      else if( (monthName == "jul") || (monthName == "july") ) {
-         monthNumber = 7;   maxDays = 30;
+      else if( (monthName == "jul") || (monthName == "july") ||
+               (monthName == "7")   || (monthName == "07") ) {
+         monthNumber = 7;   maxDays = 31;
       }
-      else if( (monthName == "aug") || (monthName == "august") ) {
+      else if( (monthName == "aug") || (monthName == "august") ||
+               (monthName == "8")   || (monthName == "08") ) {
          monthNumber = 8;   maxDays = 31;
       }
-      else if( (monthName == "sep") || (monthName == "september") ) {
+      else if( (monthName == "sep") || (monthName == "september") ||
+               (monthName == "9")   || (monthName == "09") ) {
          monthNumber = 9;   maxDays = 30;
       }
-      else if( (monthName == "oct") || (monthName == "october") ) {
+      else if( (monthName == "oct") || (monthName == "october") ||
+               (monthName == "10") ) {
          monthNumber = 10;   maxDays = 31;
       }
-      else if( (monthName == "nov") || (monthName == "november") ) {
+      else if( (monthName == "nov") || (monthName == "november") ||
+               (monthName == "11") ) {
          monthNumber = 11;   maxDays = 30;
       }
-      else if( (monthName == "dec") || (monthName == "december") ) {
+      else if( (monthName == "dec") || (monthName == "december") ||
+               (monthName == "12") ) {
          monthNumber = 12;   maxDays = 31;
       }
       else {
-         fprintf(stderr, "WARNING: Entry %s has probably invalid \"month\" section (month=%s?)!\n" ,
+         fprintf(stderr, "WARNING: Entry %s has probably invalid \"month\" section (month=%s?)!\n",
                  publication->keyword.c_str(), monthName.c_str());
       }
       month->number = monthNumber;
@@ -423,12 +492,12 @@ void unifyDate(Node* publication, Node* year, Node* month, Node* day)
    if(day != nullptr) {
       day->number = atol(day->value.c_str());
       if(month == nullptr) {
-         fprintf(stderr, "WARNING: Entry %s has no \"month\" section, but \"day\"!\n" ,
+         fprintf(stderr, "WARNING: Entry %s has no \"month\" section, but \"day\"!\n",
                  publication->keyword.c_str());
       }
       else {
          if((day->number < 1) || (day->number > maxDays)) {
-            fprintf(stderr, "WARNING: Entry %s has invalid \"day\" or \"month\" section (year=%d month=%d day=%d)!\n" ,
+            fprintf(stderr, "WARNING: Entry %s has invalid \"day\" or \"month\" section (year=%d month=%d day=%d)!\n",
                     publication->keyword.c_str(), yearNumber, monthNumber, day->number);
          }
       }
@@ -440,9 +509,12 @@ void unifyDate(Node* publication, Node* year, Node* month, Node* day)
 // ###### Unify "url" section ###############################################
 void unifyURL(Node* publication, Node* url)
 {
+   (void)publication;
+
    // ====== Remove deprecated \url{...} ====================================
-   if( (url->value.substr(0, 5) == "\\url{") &&
-       (url->value.substr(url->value.size() - 1) == "}") ) {
+   if( (url->value.size() >= 6) &&
+       (url->value.substr(0, 5) == "\\url{") &&
+       (url->value[url->value.size() - 1] == '}') ) {
       url->value = url->value.substr(5, url->value.size() - 6);
    }
 
@@ -466,11 +538,11 @@ void unifyPages(Node* publication, Node* pages)
    std::string numbers = "";
    size_t      length  = pages->value.size();
    for(size_t i = 0; i < length; i++) {
-      if(isdigit(pages->value[i])) {
+      if(isdigit((unsigned char)pages->value[i])) {
          numbers += pages->value[i];
       }
       else {
-         // Handle as dash, em-dash, en-bash, etc.:
+         // Handle as dash, em-dash, en-dash, etc.:
          numbers += ' ';
       }
    }
@@ -499,14 +571,14 @@ void unifyPages(Node* publication, Node* pages)
       if(numpages) {
          unsigned int n = atol(numpages->value.c_str());
          if(n != 1 + (b - a)) {
-            fprintf(stderr, "WARNING: Entry %s has inconsistent invalid page numbers and number of pages (pages=%s; numpages=%s)!\n" ,
+            fprintf(stderr, "WARNING: Entry %s has inconsistent invalid page numbers and number of pages (pages=%s; numpages=%s)!\n",
                     publication->keyword.c_str(), pages->value.c_str(), numpages->value.c_str());
          }
       }
       addOrUpdateChildNode(publication, "numpages", format("%u", 1 + (b - a)).c_str());
    }
    else {
-      fprintf(stderr, "WARNING: Entry %s has possibly invalid page numbers in \"pages\" section (pages=%s)!\n" ,
+      fprintf(stderr, "WARNING: Entry %s has possibly invalid page numbers in \"pages\" section (pages=%s)!\n",
               publication->keyword.c_str(), pages->value.c_str());
    }
 }
@@ -517,7 +589,7 @@ void unifyNumPages(Node* publication, Node* numpages)
 {
    const unsigned int numberOfPages = atol(numpages->value.c_str());
    if( (numberOfPages < 1) || (numberOfPages >= 999999) ) {
-      fprintf(stderr, "WARNING: Entry %s has invalid page of numbers in \"numpages\" section (numpages=%s)!\n" ,
+      fprintf(stderr, "WARNING: Entry %s has invalid number of pages in \"numpages\" section (numpages=%s)!\n",
               publication->keyword.c_str(), numpages->value.c_str());
    }
    numpages->value = format("%u", numberOfPages);

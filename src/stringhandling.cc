@@ -27,9 +27,11 @@
 //
 // Contact: thomas.dreibholz@gmail.com
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include <algorithm>
 // #include <iostream>
@@ -45,96 +47,120 @@ struct ReplaceTableEntry
 };
 
 static const ReplaceTableEntry replaceTable[] = {
-   { "{\\\"a}",    "ä",        "ä"       },   // &auml;
-   { "{\\\"o}",    "ö",        "ö"       },   // &ouml;
-   { "{\\\"u}",    "ü",        "ü"       },   // &uuml;
-   { "{\\\"A}",    "Ä",        "Ä"       },   // &Auml;
-   { "{\\\"O}",    "Ö",        "Ö"       },   // &Ouml;
-   { "{\\\"U}",    "Ü",        "Ü"       },   // &Uuml;
+   { "{\\\"a}",    "ä",        "ä"                            },
+   { "{\\\"o}",    "ö",        "ö"                            },
+   { "{\\\"u}",    "ü",        "ü"                            },
+   { "{\\\"A}",    "Ä",        "Ä"                            },
+   { "{\\\"O}",    "Ö",        "Ö"                            },
+   { "{\\\"U}",    "Ü",        "Ü"                            },
 
-   { "{\\'a}",     "á",        "á"       },
-   { "{\\'A}",     "Á",        "Á"       },
-   { "{\\'e}",     "é",        "é"       },
-   { "{\\'E}",     "É",        "É"       },
-   { "{\\'i}",     "í",        "í"       },
-   { "{\\'I}",     "Í",        "Í"       },
-   { "{\\\"i}",    "ï",        "ï"       },
-   { "{\\\"I}",    "Ï",        "Ï"       },
-   { "{\\'o}",     "ó",        "ó"       },
-   { "{\\'O}",     "Ó",        "Ó"       },
-   { "{\\'u}",     "ú",        "ú"       },
-   { "{\\'U}",     "Ú",        "Ú"       },
-   { "{\\'y}",     "ý",        "ý"       },
-   { "{\\'Y}",     "Ý",        "Ý"       },
-   { "{\\\"y}",    "ÿ",        "ÿ"       },
-   { "{\\\"Y}",    "Ÿ",        "Ÿ"       },
+   { "{\\'a}",     "á",        "á"                            },
+   { "{\\'A}",     "Á",        "Á"                            },
+   { "{\\'e}",     "é",        "é"                            },
+   { "{\\'E}",     "É",        "É"                            },
+   { "{\\'i}",     "í",        "í"                            },
+   { "{\\'\\i}",   "í",        "í"                            },
+   { "{\\'I}",     "Í",        "Í"                            },
+   { "{\\\"i}",    "ï",        "ï"                            },
+   { "{\\\"\\i}",  "ï",        "ï"                            },
+   { "{\\\"I}",    "Ï",        "Ï"                            },
+   { "{\\'o}",     "ó",        "ó"                            },
+   { "{\\'O}",     "Ó",        "Ó"                            },
+   { "{\\'u}",     "ú",        "ú"                            },
+   { "{\\'U}",     "Ú",        "Ú"                            },
+   { "{\\'y}",     "ý",        "ý"                            },
+   { "{\\'Y}",     "Ý",        "Ý"                            },
+   { "{\\\"y}",    "ÿ",        "ÿ"                            },
+   { "{\\\"Y}",    "Ÿ",        "Ÿ"                            },
 
-   { "{\\`a}",     "à",        "à"       },
-   { "{\\`A}",     "À",        "À"       },
-   { "{\\`e}",     "è",        "è"       },
-   { "{\\`E}",     "È",        "È"       },
-   { "{\\`i}",     "ì",        "ì"       },
-   { "{\\`I}",     "Ì",        "Ì"       },
-   { "{\\`o}",     "ò",        "ò"       },
-   { "{\\`O}",     "Ò",        "Ò"       },
-   { "{\\`u}",     "ù",        "ù"       },
-   { "{\\`U}",     "Ù",        "Ù"       },
+   { "{\\`a}",     "à",        "à"                            },
+   { "{\\`A}",     "À",        "À"                            },
+   { "{\\`e}",     "è",        "è"                            },
+   { "{\\`E}",     "È",        "È"                            },
+   { "{\\`i}",     "ì",        "ì"                            },
+   { "{\\`\\i}",   "ì",        "ì"                            },
+   { "{\\`I}",     "Ì",        "Ì"                            },
+   { "{\\`o}",     "ò",        "ò"                            },
+   { "{\\`O}",     "Ò",        "Ò"                            },
+   { "{\\`u}",     "ù",        "ù"                            },
+   { "{\\`U}",     "Ù",        "Ù"                            },
 
-   { "{^e}",       "ê",        "ê"       },
-   { "{^E}",       "Ê",        "Ê"       },
-   { "{^u}",       "û",        "û"       },
-   { "{^U}",       "Û",        "Û"       },
-   { "{^i}",       "î",        "î"       },
-   { "{^I}",       "Î",        "Î"       },
-   { "{^o}",       "ô",        "ô"       },
-   { "{^O}",       "Ô",        "Ô"       },
-   { "{^a}",       "â",        "â"       },
-   { "{^A}",       "Â",        "Â"       },
+   { "{^e}",       "ê",        "ê"                            },
+   { "{\\^e}",     "ê",        "ê"                            },
+   { "{^E}",       "Ê",        "Ê"                            },
+   { "{\\^E}",     "Ê",        "Ê"                            },
+   { "{^u}",       "û",        "û"                            },
+   { "{\\^u}",     "û",        "û"                            },
+   { "{^U}",       "Û",        "Û"                            },
+   { "{\\^U}",     "Û",        "Û"                            },
+   { "{^i}",       "î",        "î"                            },
+   { "{\\^i}",     "î",        "î"                            },
+   { "{\\^\\i}",   "î",        "î"                            },
+   { "{^I}",       "Î",        "Î"                            },
+   { "{\\^I}",     "Î",        "Î"                            },
+   { "{^o}",       "ô",        "ô"                            },
+   { "{\\^o}",     "ô",        "ô"                            },
+   { "{^O}",       "Ô",        "Ô"                            },
+   { "{\\^O}",     "Ô",        "Ô"                            },
+   { "{^a}",       "â",        "â"                            },
+   { "{\\^a}",     "â",        "â"                            },
+   { "{^A}",       "Â",        "Â"                            },
+   { "{\\^A}",     "Â",        "Â"                            },
 
-   { "{~a}",       "ã",        "ã"       },
-   { "{~A}",       "Ã",        "Ã"       },
-   { "{~n}",       "ñ",        "ñ"       },
-   { "{~N}",       "Ñ",        "Ñ"       },
-   { "{~o}",       "õ",        "õ"       },
-   { "{~O}",       "Õ",        "Õ"       },
+   { "{~a}",       "ã",        "ã"                            },
+   { "{\\~a}",     "ã",        "ã"                            },
+   { "{~A}",       "Ã",        "Ã"                            },
+   { "{\\~A}",     "Ã",        "Ã"                            },
+   { "{~n}",       "ñ",        "ñ"                            },
+   { "{\\~n}",     "ñ",        "ñ"                            },
+   { "{~N}",       "Ñ",        "Ñ"                            },
+   { "{\\~N}",     "Ñ",        "Ñ"                            },
+   { "{~o}",       "õ",        "õ"                            },
+   { "{\\~o}",     "õ",        "õ"                            },
+   { "{~O}",       "Õ",        "Õ"                            },
+   { "{\\~O}",     "Õ",        "Õ"                            },
 
-   { "\\c{s}",     "ş",        "ş"       },
-   { "\\c{S}",     "Ş",        "Ş"       },
+   { "\\c{s}",     "ş",        "ş"                            },
+   { "\\c{S}",     "Ş",        "Ş"                            },
 
-   { "\\={u}",     "ū",        "ū"       },
-   { "\\={U}",     "Ū",        "Ū"       },
+   { "\\={u}",     "ū",        "ū"                            },
+   { "\\={U}",     "Ū",        "Ū"                            },
 
-   { "\\c{c}",     "ç",        "ç"       },
-   { "\\C{C}",     "Ç",        "Ç"       },
-   { "{\\'c}",     "ć",        "ć"       },
-   { "{\\'C}",     "Ć",        "Ć"       },
-   { "\\v{c}",     "č",        "č"       },
-   { "\\v{C}",     "Č",        "Č"       },
-   { "\\v{e}",     "ě",        "ě"       },
-   { "\\v{E}",     "Ě",        "Ě"       },
-   { "\\v{r}",     "ř",        "ř"       },
-   { "\\v{R}",     "Ř",        "Ř"       },
-   { "\\v{s}",     "š",        "š"       },
-   { "\\v{S}",     "Š",        "Š"       },
-   { "\\v{z}",     "ž",        "ž"       },
-   { "\\v{Z}",     "Ž",        "Ž"       },
+   { "\\c{c}",     "ç",        "ç"                            },
+   { "\\c{C}",     "Ç",        "Ç"                            },
+   { "\\C{C}",     "Ç",        "Ç"                            },
+   { "{\\'c}",     "ć",        "ć"                            },
+   { "{\\'C}",     "Ć",        "Ć"                            },
+   { "\\v{c}",     "č",        "č"                            },
+   { "\\v{C}",     "Č",        "Č"                            },
+   { "\\v{e}",     "ě",        "ě"                            },
+   { "\\v{E}",     "Ě",        "Ě"                            },
+   { "\\v{r}",     "ř",        "ř"                            },
+   { "\\v{R}",     "Ř",        "Ř"                            },
+   { "\\v{s}",     "š",        "š"                            },
+   { "\\v{S}",     "Š",        "Š"                            },
+   { "\\v{z}",     "ž",        "ž"                            },
+   { "\\v{Z}",     "Ž",        "Ž"                            },
 
-   { "{\\ae}",     "æ",        "æ"       },
-   { "{\\AE}",     "Æ",        "Æ"       },
-   { "{\\o}",      "ø",        "ø"       },
-   { "{\\O}",      "Ø",        "Ø"       },
-   { "\\r{a}",     "å",        "å"       },
-   { "{\\aa}",     "å",        "å"       },
-   { "\\r{A}",     "Å",        "Å"       },
-   { "{\\AA}",     "Å",        "Å"       },
+   { "{\\ae}",     "æ",        "æ"                            },
+   { "{\\AE}",     "Æ",        "Æ"                            },
+   { "{\\o}",      "ø",        "ø"                            },
+   { "{\\O}",      "Ø",        "Ø"                            },
+   { "\\r{a}",     "å",        "å"                            },
+   { "{\\aa}",     "å",        "å"                            },
+   { "\\r{A}",     "Å",        "Å"                            },
+   { "{\\AA}",     "Å",        "Å"                            },
+   { "{\\ss}",     "ß",        "ß"                            },
+   { "\\ss{}",     "ß",        "ß"                            },
 
-   { "<"  ,        "<",        "&lt;"    },
-   { ">"  ,        ">",        "&gt;"    },
-   { "\\\"" ,      "\"",       "&quot;"  },
-   { "&"  ,        "&",        "&amp;"   },
-   { "'"  ,        "'",        "&apos;"  },
-   { "--",         "–",        "–"       },
-   { "\\#",        "\\#",      "#"       }
+   // Ampersand must be replaced before '<', '>', '\"', and '\'' introduce XML entities:
+   { "&",          "&",        std::string(1, '&') + "amp;"   },
+   { "<",          "<",        std::string(1, '&') + "lt;"    },
+   { ">",          ">",        std::string(1, '&') + "gt;"    },
+   { "\\\"",       "\"",       std::string(1, '&') + "quot;"  },
+   { "'",          "'",        std::string(1, '&') + "apos;"  },
+   { "--",         "–",        "–"                            },
+   { "\\#",        "#",        "#"                            }
 };
 
 
@@ -188,8 +214,11 @@ static const LanguageTableEntry languageTable[] = {
 // ###### Get XML language ##################################################
 const char* getXMLLanguageFromLaTeX(const char* language)
 {
+   if(language == nullptr) {
+      return nullptr;
+   }
    for(size_t i = 0; i < (sizeof(languageTable) / sizeof(LanguageTableEntry)); i++) {
-      if(strcmp(languageTable[i].latex, language) == 0) {
+      if(strcasecmp(languageTable[i].latex, language) == 0) {
          return languageTable[i].xml;
       }
    }
@@ -225,9 +254,9 @@ std::string string2utf8(const std::string& string,
 std::string& removeBrackets(std::string& string)
 {
    // std::cout << "IN= " << string << "\n";
-   if( (string[0] == '{') && (string.size() > 1) ) {
+   if( (string.size() > 1) && (string[0] == '{') ) {
       unsigned int level = 1;
-      unsigned int i;
+      size_t       i;
       for(i = 1; i < string.size(); i++) {
          if(string[i] == '\\') {
             i++;
@@ -255,29 +284,30 @@ std::string& removeBrackets(std::string& string)
 std::string& trim(std::string& string)
 {
    // ====== Remove whitespaces from beginning and end ======================
-   const ssize_t length = string.size();
-   ssize_t s, e;
-   for(s = 0; s < length; s++) {
-      if( (string[s] != ' ') && (string[s] != '\t')) {
-         break;
-      }
+   const size_t length = string.size();
+   size_t s = 0;
+   while( (s < length) && ((string[s] == ' ') || (string[s] == '\t')) ) {
+      s++;
    }
-   for(e = length - 1; e >= 0; e--) {
-      if( (string[e] != ' ') && (string[e] != '\t')) {
-         break;
-      }
+   if(s == length) {
+      string.clear();
+      return string;
    }
-   string = string.substr(s, length - s - (length - 1 - e) );
+   size_t e = length - 1;
+   while( (e > s) && ((string[e] == ' ') || (string[e] == '\t')) ) {
+      e--;
+   }
+   string = string.substr(s, e - s + 1);
 
    // ====== Remove double whitespaces ======================================
    bool gotSpace = false;
-   for(e = string.size() - 1; e >= 0; e--) {
-      if( (string[e] == ' ') || (string[e] == '\t')) {
+   for(ssize_t i = (ssize_t)string.size() - 1; i >= 0; i--) {
+      if( (string[(size_t)i] == ' ') || (string[(size_t)i] == '\t') ) {
          if(!gotSpace) {
             gotSpace = true;
          }
          else {
-            string.erase(e, 1);
+            string.erase((size_t)i, 1);
          }
       }
       else {
@@ -291,15 +321,26 @@ std::string& trim(std::string& string)
 // ###### Extract token from string #########################################
 std::string extractToken(std::string& string, const std::string& delimiters)
 {
+   if(string.empty()) {
+      return "";
+   }
    if(string[0] == '\"') {
-      string = string.substr(1, string.size() - 1);
-      if((string.size() > 0) && (string[0] != '\"')) {
-         return extractToken(string, "\"");
+      for(size_t i = 1; i < string.size(); i++) {
+         if(string[i] == '\\') {
+            if(i + 1 < string.size()) {
+               i++;
+            }
+            continue;
+         }
+         if(string[i] == '\"') {
+            const std::string result = string.substr(1, i - 1);
+            string = string.substr(i + 1);
+            return result;
+         }
       }
-      else {
-         string = string.substr(1, string.size() - 1);
-         return "";
-      }
+      const std::string result = string.substr(1);
+      string = "";
+      return result;
    }
    else if(string[0] == '#') {   // The rest of the line is a comment. Ignore it!
       string = "";
@@ -307,13 +348,15 @@ std::string extractToken(std::string& string, const std::string& delimiters)
    }
    for(size_t i = 0; i < string.size(); i++) {
       if(string[i] == '\\') {
-         i++;
+         if(i + 1 < string.size()) {
+            i++;
+         }
          continue;
       }
       for(size_t j = 0; j < delimiters.size(); j++) {
          if(string[i] == delimiters[j]) {
             const std::string result = string.substr(0, i);
-            string = string.substr(i + 1, string.size() - i - 1);
+            string = string.substr(i + 1);
             return result;
          }
       }
@@ -329,6 +372,10 @@ void splitString(std::vector<std::string>& tokenVector,
                  const std::string&        input,
                  const std::string&        delimiter)
 {
+   if(delimiter.empty()) {
+      tokenVector.push_back(input);
+      return;
+   }
    size_t startPosition = 0;
    size_t endPosition   = input.find(delimiter);
    while(endPosition != std::string::npos) {
@@ -355,15 +402,19 @@ std::string processBackslash(const std::string& string)
                result += '\n';
              break;
             case 'x':
-               if(i + 3 < size) {
-                  std::string hex = "";
-                  int         value;
-                  hex += string[i + 2];
-                  hex += string[i + 3];
-                  if(sscanf(hex.c_str(), "%02x", &value) == 1) {
+               if( (i + 3 < size) &&
+                   isxdigit((unsigned char)string[i + 2]) &&
+                   isxdigit((unsigned char)string[i + 3]) ) {
+                  char         hex[3] = { string[i + 2], string[i + 3], 0x00 };
+                  unsigned int value  = 0;
+                  if(sscanf(hex, "%02x", &value) == 1) {
                      result += (char)value;
                      i += 2;
                   }
+               }
+               else {
+                  result += string[i + 0];
+                  result += string[i + 1];
                }
              break;
             case '\\':
@@ -372,6 +423,7 @@ std::string processBackslash(const std::string& string)
             case '\'':
             case '{':
             case '}':
+            case '&':
                result += string[i + 1];
              break;
             default:
@@ -463,8 +515,11 @@ void replaceAll(std::string&       string,
                 const std::string& toString)
 {
    const size_t fromStringLength = fromString.length();
-   const size_t toStringLength   = toString.length();
-   size_t       cursor           = string.find(fromString);
+   if(fromStringLength == 0) {
+      return;
+   }
+   const size_t toStringLength = toString.length();
+   size_t       cursor         = string.find(fromString);
    while(cursor != std::string::npos) {
       string.replace(cursor, fromStringLength, toString);
       cursor = string.find(fromString, cursor + toStringLength);

@@ -29,6 +29,7 @@
 
 #include "mappings.h"
 
+#include <algorithm>
 #include <assert.h>
 #include <errno.h>
 #include <stdio.h>
@@ -61,46 +62,67 @@ int Mappings::splitLine(const char**       columnArray,
 {
    assert(maxColumns >= 1);
    for(unsigned int i = 0; i < maxColumns; i++) {
-      columnArray[i]  = nullptr;
+      columnArray[i] = nullptr;
    }
 
-   bool         escaped = false;
-   bool         quoted  = false;
-   unsigned int column  = 0;
+   bool         escaped      = false;
+   bool         quoted       = false;
+   bool         columnQuoted = false;
+   unsigned int column       = 0;
    for(unsigned int i = 0; i < lineLength; i++) {
+      if(line[i] == 0x00) {
+         break;
+      }
       if(!escaped) {
-         // ------ Special characters ---------------------------------------
+         // ------ End of line ----------------------------------------------
+         if( (line[i] == '\n') || (line[i] == '\r') ) {
+            line[i] = 0x00;
+            break;
+         }
+
+         // ------ Escape character -----------------------------------------
          if(line[i] == '\\') {
+            if(columnArray[column] == nullptr) {
+               columnArray[column] = &line[i];
+            }
             escaped = true;
             continue;
          }
-         else if(line[i] == '"') {
-            quoted = !quoted;
-         }
-         else if( (line[i] == '\n') || (line[i] == '\r') ) {
-            if( (i > 0) && (line[i - 1] == '"') ) {   // Unquote
-               line[i - 1] = 0x00;
-            }
-            line[i] = 0x00;
-         }
 
          // ------ Begin of column ------------------------------------------
-         if( (columnArray[column] == nullptr) && (!isDelimiter(line[i])) ) {
-            if(line[i] == '"') {   // Unquote
-               i++;
+         if(columnArray[column] == nullptr) {
+            if(!isDelimiter(line[i])) {
+               if(line[i] == '"') {   // Opening quote: unquote
+                  quoted              = true;
+                  columnQuoted        = true;
+                  line[i]             = 0x00;
+                  columnArray[column] = (i + 1 < lineLength) ? &line[i + 1] : &line[i];
+               }
+               else {
+                  columnQuoted        = false;
+                  columnArray[column] = &line[i];
+               }
             }
-            columnArray[column] = &line[i];
+         }
+
+         // ------ Quote inside or closing column ---------------------------
+         else if(line[i] == '"') {
+            if(columnQuoted && quoted) {   // Closing quote: unquote
+               quoted  = false;
+               line[i] = 0x00;
+            }
+            else {
+               quoted = !quoted;
+            }
          }
 
          // ------ End of column --------------------------------------------
          else if(!quoted && isDelimiter(line[i])) {
-            if( (i > 0) && (line[i - 1] == '"') ) {   // Unquote
-               line[i - 1] = 0x00;
-            }
             line[i] = 0x00;
-            while(isDelimiter(line[i + 1])) {
+            while( (i + 1 < lineLength) && isDelimiter(line[i + 1]) ) {
                i++;
             }
+            columnQuoted = false;
             column++;
             if(column >= maxColumns) {
                break;
@@ -111,7 +133,7 @@ int Mappings::splitLine(const char**       columnArray,
          escaped = false;
       }
    }
-   if(columnArray[column] != nullptr) {
+   if( (column < maxColumns) && (columnArray[column] != nullptr) ) {
       column++;
    }
    return column;
@@ -124,76 +146,100 @@ bool Mappings::addMapping(const std::string& mappingName,
                           const std::string& keyColumn,
                           const std::string& valueColumn)
 {
-   FILE* mappingFile;
-
-   mappingFile = fopen(mappingFileName.c_str(), "r");
+   FILE* mappingFile = fopen(mappingFileName.c_str(), "r");
    if(mappingFile == nullptr) {
       fprintf(stderr, "ERROR: Unable to open mapping file %s: %s!\n",
-               mappingFileName.c_str(), strerror(errno));
+              mappingFileName.c_str(), strerror(errno));
       return false;
    }
 
-   char    buffer[16384];
-   size_t  bufferSize = sizeof(buffer);
-   char*   line       = buffer;
-   ssize_t lineLength = getline((char**)&line, &bufferSize, mappingFile);
-   if(lineLength >= 0) {
-      // ====== Get columns names on first line =============================
-      const unsigned int maxColumns = 16;
-      const char*        columnArray[maxColumns];
-      const unsigned int columnsInFile =
-         splitLine((const char**)&columnArray, maxColumns,
-                   line, lineLength);
+   char*              line       = nullptr;
+   size_t             bufferSize = 0;
+   const unsigned int maxColumns = 64;
+   const char*        columnArray[maxColumns];
 
-      // ====== Identify key and value column ===============================
-      int keyColumnIndex   = -1;
-      int valueColumnIndex = -1;
-      for(unsigned int i = 0; i < columnsInFile; i++) {
-         if( (keyColumnIndex == -1) && (strcmp(columnArray[i], keyColumn.c_str()) == 0) ) {
-            keyColumnIndex = i;
-         }
-         if( (valueColumnIndex == -1) && (strcmp(columnArray[i], valueColumn.c_str()) == 0) ) {
-            valueColumnIndex = i;
-         }
-      }
-      if(keyColumnIndex < 0)  {
-         fprintf(stderr, "ERROR: Key column %s not found in mapping file %s!\n",
-                 keyColumn.c_str(), mappingFileName.c_str());
-         fclose(mappingFile);
-         return false;
-      }
-      if(valueColumnIndex < 0)  {
-         fprintf(stderr, "ERROR: Value column %s not found in mapping file %s!\n",
-                 valueColumn.c_str(), mappingFileName.c_str());
-         fclose(mappingFile);
-         return false;
-      }
+   ssize_t lineLength = getline(&line, &bufferSize, mappingFile);
+   if( (lineLength < 0) && (!feof(mappingFile)) ) {
+      fprintf(stderr, "ERROR: Unable to read from mapping file %s: %s\n",
+              mappingFileName.c_str(), strerror(errno));
+      free(line);
+      fclose(mappingFile);
+      return false;
+   }
 
-      // ====== Add new mapping =============================================
-      MappingEntry* mappingEntry = new MappingEntry;
+   // ====== Get column names on first line =================================
+   const unsigned int columnsInFile =
+      (lineLength >= 0) ?
+         (unsigned int)splitLine(columnArray, maxColumns,
+                                 line, (unsigned int)lineLength) : 0;
+
+   // ====== Identify key and value column ==================================
+   int keyColumnIndex   = -1;
+   int valueColumnIndex = -1;
+   for(unsigned int i = 0; i < columnsInFile; i++) {
+      if( (keyColumnIndex == -1) && (strcmp(columnArray[i], keyColumn.c_str()) == 0) ) {
+         keyColumnIndex = (int)i;
+      }
+      if( (valueColumnIndex == -1) && (strcmp(columnArray[i], valueColumn.c_str()) == 0) ) {
+         valueColumnIndex = (int)i;
+      }
+   }
+   if(keyColumnIndex < 0) {
+      fprintf(stderr, "ERROR: Key column %s not found in mapping file %s!\n",
+              keyColumn.c_str(), mappingFileName.c_str());
+      free(line);
+      fclose(mappingFile);
+      return false;
+   }
+   if(valueColumnIndex < 0) {
+      fprintf(stderr, "ERROR: Value column %s not found in mapping file %s!\n",
+              valueColumn.c_str(), mappingFileName.c_str());
+      free(line);
+      fclose(mappingFile);
+      return false;
+   }
+
+   // ====== Add or reuse mapping ===========================================
+   MappingEntry* mappingEntry = nullptr;
+   std::map<const std::string, MappingEntry*>::iterator existingMapping =
+      MappingSet.find(mappingName);
+   if(existingMapping != MappingSet.end()) {
+      mappingEntry = existingMapping->second;
+   }
+   else {
+      mappingEntry = new MappingEntry;
       assert(mappingEntry != nullptr);
       mappingEntry->Name = mappingName;
       MappingSet.insert(std::pair<std::string, MappingEntry*>(
          mappingEntry->Name, mappingEntry));
+   }
 
-      // ====== Read data ===================================================
-      const unsigned int columnsToProcess =
-         1 + std::max(keyColumnIndex, valueColumnIndex);
-      assert(columnsToProcess <= maxColumns);
-      while( (lineLength = (getline((char**)&line, &bufferSize, mappingFile))) > 0 ) {
-         if(line[0] != '#') {
-            unsigned int columns =
-               splitLine((const char**)&columnArray, maxColumns,
-                        line, lineLength);
-            if(columns == columnsToProcess) {
-               const char* key   = columnArray[keyColumnIndex];
-               const char* value = columnArray[valueColumnIndex];
-               mappingEntry->Mappings.insert(
-                  std::pair<std::string, std::string>(
-                     std::string(key), std::string(value)));
+   // ====== Read data ======================================================
+   const unsigned int columnsToProcess =
+      1U + (unsigned int)std::max(keyColumnIndex, valueColumnIndex);
+   assert(columnsToProcess <= maxColumns);
+   while( (lineLength = getline(&line, &bufferSize, mappingFile)) > 0 ) {
+      size_t firstNonSpace = 0;
+      while( ((ssize_t)firstNonSpace < lineLength) && isDelimiter(line[firstNonSpace]) ) {
+         firstNonSpace++;
+      }
+      if( ((ssize_t)firstNonSpace < lineLength) && (line[firstNonSpace] != '#') ) {
+         const unsigned int columns =
+            (unsigned int)splitLine(columnArray, maxColumns,
+                                    line, (unsigned int)lineLength);
+         if( (columns >= columnsToProcess) &&
+             (columnArray[keyColumnIndex] != nullptr) &&
+             (columnArray[valueColumnIndex] != nullptr) ) {
+            const std::string key(columnArray[keyColumnIndex]);
+            const std::string value(columnArray[valueColumnIndex]);
+            std::map<const std::string, const std::string>::iterator existingKey =
+               mappingEntry->Mappings.find(key);
+            if(existingKey != mappingEntry->Mappings.end()) {
+               mappingEntry->Mappings.erase(existingKey);
             }
+            mappingEntry->Mappings.insert(
+               std::pair<std::string, std::string>(key, value));
          }
-         line = buffer;
       }
    }
 
@@ -201,10 +247,12 @@ bool Mappings::addMapping(const std::string& mappingName,
    if( (lineLength < 0) && (!feof(mappingFile)) ) {
       fprintf(stderr, "ERROR: Unable to read from mapping file %s: %s\n",
               mappingFileName.c_str(), strerror(errno));
+      free(line);
       fclose(mappingFile);
       return false;
    }
 
+   free(line);
    fclose(mappingFile);
    return true;
 }

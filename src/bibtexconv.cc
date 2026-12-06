@@ -40,15 +40,24 @@
 #include <unistd.h>
 #include <string.h>
 #include <assert.h>
+#include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <curl/curl.h>
 #include <curl/easy.h>
 #include <openssl/evp.h>
 
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
+
 
 extern int   yyparse();
+extern void  yyrestart(FILE* input_file);
+extern void  yyset_lineno(int _line_number);
 extern FILE* yyin;
 extern Node* bibTeXFile;
 
@@ -56,10 +65,42 @@ extern Node* bibTeXFile;
 // ###### Get current timer #################################################
 static unsigned long long getMicroTime()
 {
-  struct timeval tv;
-  gettimeofday(&tv,nullptr);
-  return ((unsigned long long)tv.tv_sec * (unsigned long long)1000000) +
-            (unsigned long long)tv.tv_usec;
+   struct timeval tv;
+   gettimeofday(&tv, nullptr);
+   return ((unsigned long long)tv.tv_sec * (unsigned long long)1000000) +
+             (unsigned long long)tv.tv_usec;
+}
+
+
+// ###### Quote string for POSIX shell command ##############################
+static std::string shellQuote(const std::string& arg)
+{
+   std::string quoted = "'";
+   for(size_t i = 0; i < arg.size(); i++) {
+      if(arg[i] == '\'') {
+         quoted += "'\\''";
+      }
+      else {
+         quoted += arg[i];
+      }
+   }
+   quoted += "'";
+   return quoted;
+}
+
+
+// ###### Match standalone interactive command keyword ######################
+static bool matchCommandKeyword(const char* input, const char* keyword)
+{
+   const size_t keywordLength = strlen(keyword);
+   if(strncmp(input, keyword, keywordLength) != 0) {
+      return false;
+   }
+   const char* p = &input[keywordLength];
+   while( (*p == ' ') || (*p == '\t') ) {
+      p++;
+   }
+   return (*p == 0x00);
 }
 
 
@@ -87,8 +128,8 @@ static bool downloadFile(CURL*         curl,
    curl_easy_setopt(curl, CURLOPT_COOKIEFILE,     "");   // enable cookies
    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30);   // 30s connect timeout
 
-   bool  resultIsGood    = false;
-   const CURLcode result = curl_easy_perform(curl);
+   bool           resultIsGood = false;
+   const CURLcode result       = curl_easy_perform(curl);
    if(result == CURLE_OK) {
       rewind(headerFH);
       rewind(downloadFH);
@@ -106,7 +147,7 @@ static bool downloadFile(CURL*         curl,
             sscanf(header, "HTTP/%*[^ ] %u ", &httpErrorCode);
          }
          if(httpErrorCode == 200) {
-             resultIsGood = true;
+            resultIsGood = true;
          }
          if(httpErrorCode != 200) {
             fprintf(stderr, "FAILED %s - HTTP returns code %u!\n",
@@ -124,6 +165,9 @@ static bool downloadFile(CURL*         curl,
             errors++;
          }
       }
+      else {
+         resultIsGood = true;
+      }
    }
    else {
       fprintf(stderr, "FAILED %s: %s!\n", url, curl_easy_strerror(result));
@@ -135,11 +179,11 @@ static bool downloadFile(CURL*         curl,
 
 
 // ###### Dynamic URL handling ##############################################
-static bool handleDynamicURL(CURL*             curl,
-                             const std::string url,
-                             FILE*             headerFH,
-                             FILE*             downloadFH,
-                             unsigned int&     errors)
+static bool handleDynamicURL(CURL*              curl,
+                             const std::string& url,
+                             FILE*              headerFH,
+                             FILE*              downloadFH,
+                             unsigned int&      errors)
 {
    std::string rest;
    std::string newURL = "";
@@ -188,7 +232,7 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                                  const bool      ignoreUpdatesForHTML,
                                  const bool      quietMode)
 {
-   if(downloadDirectory != nullptr) {
+   if( (downloadDirectory != nullptr) && (downloadDirectory[0] != 0x00) ) {
       if( (mkdir(downloadDirectory, S_IRWXU|S_IXGRP|S_IRGRP|S_IXOTH|S_IROTH) < 0) &&
           (errno != EEXIST) ) {
          fprintf(stderr, "ERROR: Failed to create download directory: %s!\n",
@@ -196,6 +240,10 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
          return 1;
       }
    }
+
+   const char* envTmpDir = getenv("TMPDIR");
+   const char* tmpDir    =
+      ((envTmpDir != nullptr) && (envTmpDir[0] != 0x00)) ? envTmpDir : "/tmp";
 
    CURL* curl = curl_easy_init();
    if(curl == nullptr) {
@@ -226,15 +274,16 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                   fclose(downloadFH);
                   if(!quietMode) {
                      fprintf(stderr, "Skipping URL of %s (already available as %s).\n",
-                           publication->keyword.c_str(),
-                           downloadFileName.c_str());
+                             publication->keyword.c_str(),
+                             downloadFileName.c_str());
                   }
                   continue;
                }
             }
             else if(checkNewURLsOnly == true) {
                if(!quietMode) {
-                  fprintf(stderr, "Skipping URL of %s (not a new entry).\n", publication->keyword.c_str());
+                  fprintf(stderr, "Skipping URL of %s (not a new entry).\n",
+                          publication->keyword.c_str());
                }
                continue;
             }
@@ -242,23 +291,26 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
 
          fprintf(stderr, "Checking URL of %s ... ", publication->keyword.c_str());
 
-         char downloadFileName[256];
-         char mimeFileName[256];
-         char metaFileName[256];
+         char downloadFileName[PATH_MAX];
+         char mimeFileName[PATH_MAX];
          if(downloadDirectory != nullptr) {
-            snprintf((char*)&downloadFileName, sizeof(downloadFileName), "%s/%s", downloadDirectory, "/bibtexconv-dXXXXXX");
+            snprintf((char*)&downloadFileName, sizeof(downloadFileName), "%s/bibtexconv-dXXXXXX",
+                     (downloadDirectory[0] != 0x00) ? downloadDirectory : ".");
          }
          else {
-            snprintf((char*)&downloadFileName, sizeof(downloadFileName), "%s", "/tmp/bibtexconv-dXXXXXX");
+            snprintf((char*)&downloadFileName, sizeof(downloadFileName), "%s/bibtexconv-dXXXXXX", tmpDir);
          }
-         snprintf((char*)&mimeFileName, sizeof(mimeFileName), "%s",      "/tmp/bibtexconv-mXXXXXX");
-         snprintf((char*)&metaFileName, sizeof(metaFileName), "%s",      "/tmp/bibtexconv-pXXXXXX");
+         snprintf((char*)&mimeFileName, sizeof(mimeFileName), "%s/bibtexconv-mXXXXXX", tmpDir);
 
-         const int dfd = mkstemp((char*)&downloadFileName);
+         int       dfd = mkstemp((char*)&downloadFileName);
          const int mfd = mkstemp((char*)&mimeFileName);
-         if( (dfd > 0) && (mfd > 0) ) {
-            FILE* downloadFH = fopen(downloadFileName, "w+b");
+         if(mfd >= 0) {
+            close(mfd);
+         }
+         if( (dfd >= 0) && (mfd >= 0) ) {
+            FILE* downloadFH = fdopen(dfd, "w+b");
             if(downloadFH != nullptr) {
+               dfd = -1;   // Owned by downloadFH
                FILE* headerFH = tmpfile();
                if(headerFH != nullptr) {
                   bool resultIsGood = downloadFile(curl, url->value.c_str(), headerFH, downloadFH, errors);
@@ -269,9 +321,10 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                   if(resultIsGood) {
                      unsigned long long totalSize = 0;
 
-                     unsigned int  md5Length = EVP_MD_size(EVP_md5());
-                     unsigned char md5[EVP_MD_size(EVP_md5())];
+                     unsigned int  md5Length  = EVP_MD_size(EVP_md5());
+                     unsigned char md5[EVP_MAX_MD_SIZE];
                      EVP_MD_CTX*   md5Context = EVP_MD_CTX_new();
+                     assert(md5Context != nullptr);
                      EVP_DigestInit_ex(md5Context, EVP_md5(), nullptr);
 
                      // ====== Compute size and MD5 =========================
@@ -283,15 +336,22 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                            EVP_DigestUpdate(md5Context, &input, bytesRead);
                         }
                      }
+                     EVP_DigestFinal_ex(md5Context, (unsigned char*)&md5, &md5Length);
+                     EVP_MD_CTX_free(md5Context);
+                     md5Context = nullptr;
 
                      if(totalSize > 0) {
                         // ====== Compute mime type (using "file") =======
                         std::string mimeString;
 #if !defined(__sun)
-                        std::string command = format("file --mime-type -b %s >%s", downloadFileName, mimeFileName);
+                        std::string command = "file --mime-type -b " +
+                                              shellQuote(downloadFileName) + " >" +
+                                              shellQuote(mimeFileName);
 #else
                         // Solaris needs the GNU file command:
-                        std::string command = format("/usr/gnu/bin/file --mime-type -b %s >%s", downloadFileName, mimeFileName);
+                        std::string command = "/usr/gnu/bin/file --mime-type -b " +
+                                              shellQuote(downloadFileName) + " >" +
+                                              shellQuote(mimeFileName);
 #endif
                         if(system(command.c_str()) == 0) {
                            FILE* mimeFH = fopen(mimeFileName, "r");
@@ -299,9 +359,10 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                               char input[1024];
                               if(fgets((char*)&input, sizeof(input) - 1, mimeFH) != nullptr) {
                                  mimeString = std::string(input);
-                                 if( (mimeString.size() > 0) &&
-                                     (mimeString[mimeString.size() - 1] == '\n') ) {
-                                    mimeString = mimeString.substr(0, mimeString.size() - 1);
+                                 while( (mimeString.size() > 0) &&
+                                        ((mimeString[mimeString.size() - 1] == '\n') ||
+                                         (mimeString[mimeString.size() - 1] == '\r')) ) {
+                                    mimeString.erase(mimeString.size() - 1);
                                  }
 
                                  // RFCs/I-Ds are sometimes misidentified as source code:
@@ -322,7 +383,6 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                         // ====== Compare size, mime type and MD5 ===========
                         std::string sizeString = format("%llu", totalSize);
                         std::string md5String;
-                        EVP_DigestFinal_ex(md5Context, (unsigned char*)&md5, &md5Length);
                         for(unsigned int i = 0; i < md5Length; i++) {
                            md5String += format("%02x", (unsigned int)md5[i]);
                         }
@@ -376,38 +436,50 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
 
                         // ====== Check PDF metadata ========================
                         if(mimeString == "application/pdf") {
-                           std::string command = format("pdfinfo %s >%s", downloadFileName, metaFileName);
-                           if(system(command.c_str()) == 0) {
-                              FILE* metaFH = fopen(metaFileName, "r");
-                              if(metaFH != nullptr) {
-                                 while(!feof(metaFH)) {
-                                    char input[1024];
-                                    if(fgets((char*)&input, sizeof(input) - 1, metaFH) != nullptr) {
-                                       // printf("IN=%s",input);
-                                       if(strncmp(input, "Pages:", 6) == 0) {
-                                          addOrUpdateChildNode(publication, "numpages", format("%u", atol((const char*)&input[6])).c_str());
-                                       }
-                                       else if(strncmp(input, "Keywords:", 9) == 0) {
-                                          Node* keywords = findChildNode(publication, "keywords");
-                                          if(keywords == nullptr) {
-                                             // If there are no "keywords", add "url.keywords".
-                                             // They can be renamed manually after a check.
-                                             std::string keywords((const char*)&input[9]);
-                                             addOrUpdateChildNode(publication, "url.keywords",
-                                                                  string2utf8(trim(keywords), "~", "").c_str());
+                           char metaFileName[PATH_MAX];
+                           snprintf((char*)&metaFileName, sizeof(metaFileName), "%s/bibtexconv-pXXXXXX", tmpDir);
+                           const int pfd = mkstemp((char*)&metaFileName);
+                           if(pfd >= 0) {
+                              close(pfd);
+                              std::string pdfCommand = "pdfinfo " +
+                                                       shellQuote(downloadFileName) + " >" +
+                                                       shellQuote(metaFileName);
+                              if(system(pdfCommand.c_str()) == 0) {
+                                 FILE* metaFH = fopen(metaFileName, "r");
+                                 if(metaFH != nullptr) {
+                                    while(!feof(metaFH)) {
+                                       char input[1024];
+                                       if(fgets((char*)&input, sizeof(input) - 1, metaFH) != nullptr) {
+                                          // printf("IN=%s",input);
+                                          if(strncmp(input, "Pages:", 6) == 0) {
+                                             const unsigned long pages = strtoul((const char*)&input[6], nullptr, 10);
+                                             if(pages > 0) {
+                                                addOrUpdateChildNode(publication, "numpages",
+                                                                     format("%lu", pages).c_str());
+                                             }
+                                          }
+                                          else if(strncmp(input, "Keywords:", 9) == 0) {
+                                             Node* keywords = findChildNode(publication, "keywords");
+                                             if(keywords == nullptr) {
+                                                // If there are no "keywords", add "url.keywords".
+                                                // They can be renamed manually after a check.
+                                                std::string urlKeywords((const char*)&input[9]);
+                                                addOrUpdateChildNode(publication, "url.keywords",
+                                                                     string2utf8(trim(urlKeywords), "~", "").c_str());
+                                             }
+                                          }
+                                          else if(strncmp(input, "Page size:", 10) == 0) {
+                                             std::string pagesize((const char*)&input[10]);
+                                             addOrUpdateChildNode(publication, "url.pagesize",
+                                                                  string2utf8(trim(pagesize), "~", "").c_str());
                                           }
                                        }
-                                       else if(strncmp(input, "Page size:", 10) == 0) {
-                                          std::string pagesize((const char*)&input[10]);
-                                          addOrUpdateChildNode(publication, "url.pagesize",
-                                                               string2utf8(trim(pagesize), "~", "").c_str());
-                                       }
                                     }
+                                    fclose(metaFH);
                                  }
-                                 fclose(metaFH);
                               }
+                              unlink(metaFileName);
                            }
-
                         }
 
                         // ====== Update metadata ===========================
@@ -462,7 +534,6 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
                   downloadFH = nullptr;
                   unlink(downloadFileName);
                }
-               unlink(mimeFileName);
             }
             else {
                fputs("ERROR: Failed to create temporary download file!\n", stderr);
@@ -475,9 +546,10 @@ static unsigned int checkAllURLs(PublicationSet* publicationSet,
          }
          if(dfd >= 0) {
             close(dfd);
+            unlink(downloadFileName);
          }
          if(mfd >= 0) {
-            close(mfd);
+            unlink(mimeFileName);
          }
       }
    }
@@ -496,10 +568,11 @@ static std::string              lineBreak              = "\n";
 static std::string              customPrintingHeader   = "";
 static std::string              customPrintingTrailer  = "";
 static std::string              customPrintingTemplate =
-   "\\[%{anchor}\\] %{label}\n%{begin-author-loop}AUTHOR: [[%{is-first-author?}FIRST|%{is-last-author?}LAST|%{is-not-first-author?}NOT-FIRST]: initials=%{author-initials} given=%{author-given-name} family=%{author-family-name}]\n%{end-author-loop}\n\"%{title}\"[, %{booktitle}][, %{journal}][, %{institution}][, %{publisher}][, Volume~%{volume}][, Number~%{number}][, pp.~%{pages}][, %{isbn}][, %{issn}][, %{address}][, [[%{month-number}, %{day}, |%{month-number}~]%{year}].\\nURL: %{url}.\\n\\n";
+   "\\[%{anchor}\\] %{label}\n%{begin-author-loop}AUTHOR: [[%{is-first-author?}FIRST|%{is-last-author?}LAST|%{is-not-first-author?}NOT-FIRST]:[ initials=%{author-initials}][ given=%{author-given-name}] family=%{author-family-name}]\n%{end-author-loop}\n\"%{title}\"[, %{booktitle}][, %{journal}][, %{institution}][, %{publisher}][, Volume~%{volume}][, Number~%{number}][, pp.~%{pages}][, %{isbn}][, %{issn}][, %{address}][, [%{month-number}, %{day}, |%{month-number}~]%{year}].\\n[URL: %{url}.\\n]\\n";
 static std::vector<std::string> monthNames;
 
 static int handleInput(FILE*           fh,
+                       FILE*           customOutputFH,
                        PublicationSet& publicationSet,
                        const char*     downloadDirectory,
                        const Mappings& mappings,
@@ -521,9 +594,10 @@ static int handleInput(FILE*           fh,
       char input[65536];
       if(fgets((char*)&input, sizeof(input), fh)) {
          // ====== Remove newline =====================================
-         const size_t length = strlen(input);
-         if(length > 0) {
-            input[length - 1] = 0x00;
+         size_t length = strlen(input);
+         while( (length > 0) &&
+                ((input[length - 1] == '\n') || (input[length - 1] == '\r')) ) {
+            input[--length] = 0x00;
          }
 
          // ====== Handle commands ====================================
@@ -533,7 +607,7 @@ static int handleInput(FILE*           fh,
          else if(input[0] == '#') {
             // Comment
          }
-         else if(strncmp(input, "citeAll", 7) == 0) {
+         else if(matchCommandKeyword(input, "citeAll")) {
             publicationSet.addAll(bibTeXFile);
          }
          else if(strncmp(input, "cite ", 5) == 0) {
@@ -573,40 +647,41 @@ static int handleInput(FILE*           fh,
             size_t sortLevels = 0;
             for(size_t i = 0; i < maxSortLevels; i++) {
                bool isAscending = true;
-                std::string token = extractToken(trim(arguments), " \t");
-                const size_t slash = token.find('/');
-                if(slash != std::string::npos) {
-                   const std::string order = token.substr(slash + 1, token.size() - slash - 1);
-                   token = token.substr(0, slash);
-                   if( (order == "ascending") || (order == "A") ) {
+               std::string token = extractToken(trim(arguments), " \t");
+               const size_t slash = token.find('/');
+               if(slash != std::string::npos) {
+                  const std::string order = token.substr(slash + 1, token.size() - slash - 1);
+                  token = token.substr(0, slash);
+                  if( (order == "ascending") || (order == "A") ) {
                      isAscending = true;
-                   }
-                   else if( (order == "descending") || (order == "D") ) {
+                  }
+                  else if( (order == "descending") || (order == "D") ) {
                      isAscending = false;
-                   }
-                   else {
-                      fprintf(stderr, "ERROR: Bad sorting order '%s' for key '%s'!\n",
-                              order.c_str(), token.c_str());
-                      result++;
-                      break;
-                   }
-                }
-                if(token != "") {
-                   sortKey[sortLevels]       = token;
-                   sortAscending[sortLevels] = isAscending;
-                   sortLevels++;
-                }
+                  }
+                  else {
+                     fprintf(stderr, "ERROR: Bad sorting order '%s' for key '%s'!\n",
+                             order.c_str(), token.c_str());
+                     result++;
+                     break;
+                  }
+               }
+               if(token != "") {
+                  sortKey[sortLevels]       = token;
+                  sortAscending[sortLevels] = isAscending;
+                  sortLevels++;
+               }
             }
             publicationSet.sort((const std::string*)&sortKey,
                                 (const bool*)&sortAscending,
                                 sortLevels);
          }
-         else if((strncmp(input, "export", 5)) == 0) {
+         else if( (matchCommandKeyword(input, "export")) ||
+                  (strncmp(input, "export ", 7) == 0) ) {
             if(checkURLs) {
                result += checkAllURLs(&publicationSet, downloadDirectory, checkNewURLsOnly, ignoreUpdatesForHTML, quietMode);
             }
-            const char* namingTemplate = "%u";
-            if(input[6] == ' ') {
+            const char* namingTemplate = "%n";
+            if(!matchCommandKeyword(input, "export")) {
                namingTemplate = (const char*)&input[7];
             }
 
@@ -615,7 +690,7 @@ static int handleInput(FILE*           fh,
                   &publicationSet, namingTemplate,
                   customPrintingHeader, customPrintingTrailer,
                   customPrintingTemplate, monthNames, nbsp, lineBreak, useXMLStyle,
-                  downloadDirectory, mappings, stdout) == false) {
+                  downloadDirectory, mappings, customOutputFH) == false) {
                result++;
             }
 
@@ -649,11 +724,11 @@ static int handleInput(FILE*           fh,
                }
             }
          }
-         else if((strncmp(input, "clear", 5)) == 0) {
+         else if(matchCommandKeyword(input, "clear")) {
             publicationSet.clearAll();
          }
          else if((strncmp(input, "echo ", 5)) == 0) {
-            fputs(processBackslash(std::string((const char*)&input[5])).c_str(), stdout);
+            fputs(processBackslash(std::string((const char*)&input[5])).c_str(), customOutputFH);
          }
          else if((strncmp(input, "header ", 7)) == 0) {
             customPrintingHeader = (const char*)&input[7];
@@ -667,13 +742,13 @@ static int handleInput(FILE*           fh,
          else if((strncmp(input, "linebreak ", 10)) == 0) {
             lineBreak = (const char*)&input[10];
          }
-         else if((strncmp(input, "utf8Style", 8)) == 0) {
+         else if(matchCommandKeyword(input, "utf8Style")) {
             useXMLStyle = false;
          }
-         else if((strncmp(input, "xmlStyle", 8)) == 0) {
+         else if(matchCommandKeyword(input, "xmlStyle")) {
             useXMLStyle = true;
          }
-         else if((strncmp(input, "templatenew", 11)) == 0) {
+         else if(matchCommandKeyword(input, "templatenew")) {
             customPrintingTemplate = "";
          }
          else if((strncmp(input, "template ", 9)) == 0) {
@@ -687,7 +762,7 @@ static int handleInput(FILE*           fh,
                const char* includeFileName = (const char*)&input[8];
                FILE* includeFH = fopen(includeFileName, "r");
                if(includeFH != nullptr) {
-                  result += handleInput(includeFH, publicationSet,
+                  result += handleInput(includeFH, customOutputFH, publicationSet,
                                         downloadDirectory, mappings,
                                         checkURLs, checkNewURLsOnly, ignoreUpdatesForHTML,
                                         exportToBibTeX, exportToSeparateBibTeXs,
@@ -708,17 +783,24 @@ static int handleInput(FILE*           fh,
             }
          }
          else if((strncmp(input, "monthNames ", 11)) == 0) {
-            std::string  s = (const char*)&input[11];
-            unsigned int i = 0;
-            while(s != "") {
-               const std::string token = extractToken(trim(s), " ");
-               monthNames[i] = token;
-               if(i > 11) {
+            std::string              s = (const char*)&input[11];
+            std::vector<std::string> newMonthNames;
+            while(trim(s) != "") {
+               const std::string token = extractToken(s, " \t");
+               if(token == "") {
+                  break;
+               }
+               if(newMonthNames.size() >= 12) {
                   fputs("ERROR: There are only 12 month names possible in monthNames!\n", stderr);
                   return 1;
                }
-               i++;
+               newMonthNames.push_back(token);
             }
+            if(newMonthNames.size() != 12) {
+               fputs("ERROR: Expected 12 month names in monthNames!\n", stderr);
+               return 1;
+            }
+            monthNames = newMonthNames;
          }
          else {
             fprintf(stderr, "ERROR: Bad command '%s'!\n", input);
@@ -743,23 +825,24 @@ static int handleInput(FILE*           fh,
 [[ noreturn ]] static void usage(const char* program, const int exitCode)
 {
    fprintf(stderr, "Usage: %s BibTeX_file [...] "
-      "[-B bibtex_file_name | --export-to-bibtex bibtex_file_name]"
-      "[-b xml_file_prefix| --export-to-separate-bibtexs xml_file_prefix]"
-      "[-X xml_file_name | --export-to-xml xml_file_name]"
-      "[-x xml_file_prefix | --export-to-separate-xmls xml_file_prefix]"
-      "[-C custom_file | --export-to-custom custom_file]"
-      "[-D directory | --store-downloads directory]"
-      "[-m name:mapping_file:key_column:value_column | --mapping name:mapping_file:key_column:value_column]"
-      "[-s string | --nbsp string]"
-      "[-l string | --linebreak string]"
-      "[-n | --non-interactive]"
-      "[-U | --check-urls]"
-      "[-u | --only-check-new-urls]"
-      "[-w | --ignore-updates-for-html]"
-      "[-a | --add-url-command]"
-      "[-i | --skip-notes-with-isbn-and-issn]"
-      "[-I | --add-notes-with-isbn-and-issn]"
-      "[-h | --help]"
+      "[-B bibtex_file_name | --export-to-bibtex bibtex_file_name] "
+      "[-b bibtex_file_prefix | --export-to-separate-bibtexs bibtex_file_prefix] "
+      "[-X xml_file_name | --export-to-xml xml_file_name] "
+      "[-x xml_file_prefix | --export-to-separate-xmls xml_file_prefix] "
+      "[-C custom_file_name | --export-to-custom custom_file_name] "
+      "[-D directory | --store-downloads directory] "
+      "[-m name:mapping_file:key_column:value_column | --mapping name:mapping_file:key_column:value_column] "
+      "[-s string | --nbsp string] "
+      "[-l string | --linebreak string] "
+      "[-n | --non-interactive] "
+      "[-U | --check-urls] "
+      "[-u | --only-check-new-urls] "
+      "[-w | --ignore-updates-for-html] "
+      "[-a | --add-url-command] "
+      "[-i | --skip-notes-with-isbn-and-issn] "
+      "[-I | --add-notes-with-isbn-and-issn] "
+      "[-q | --quiet] "
+      "[-h | --help] "
       "[-v | --version]"
       "\n", program);
    exit(exitCode);
@@ -906,7 +989,7 @@ int main(int argc, char** argv)
          default:
             // This should not happen: wrong getopt parameters, or missing case?
             fprintf(stderr, "INTERNAL ERROR: Unhandled option c=%c code=%x!\n",
-                    (isprint(option) ? (char)option : ' '), option);
+                    (isprint((unsigned char)option) ? (char)option : ' '), option);
             return 1;
           break;
       }
@@ -918,12 +1001,42 @@ int main(int argc, char** argv)
          yyin = fopen(argv[optind], "r");
          if(yyin == nullptr) {
             fprintf(stderr, "ERROR: Unable to open BibTeX input file %s!\n", argv[optind]);
+            if(bibTeXFile) {
+               freeNode(bibTeXFile);
+               bibTeXFile = nullptr;
+            }
             exit(1);
          }
+         Node* prevBibTeXFile = bibTeXFile;
+         bibTeXFile = nullptr;
+         yyset_lineno(1);
+         yyrestart(yyin);
          result = yyparse();
          fclose(yyin);
+         yyin = nullptr;
          if(result != 0) {
+            if(prevBibTeXFile) {
+               freeNode(prevBibTeXFile);
+            }
             break;
+         }
+         if(prevBibTeXFile != nullptr) {
+            if(bibTeXFile == nullptr) {
+               bibTeXFile = prevBibTeXFile;
+            }
+            else {
+               Node* tail = prevBibTeXFile;
+               while(tail->next != nullptr) {
+                  tail = tail->next;
+               }
+               while(tail != nullptr) {
+                  Node* prev = tail->prev;
+                  tail->prev = nullptr;
+                  tail->next = nullptr;
+                  bibTeXFile = makePublicationCollection(tail, bibTeXFile);
+                  tail = prev;
+               }
+            }
          }
          optind++;
       } while(optind < argc);
@@ -934,6 +1047,20 @@ int main(int argc, char** argv)
    }
 
    if(result == 0) {
+      FILE* customOutputFH = stdout;
+      if(exportToCustom != nullptr) {
+         customOutputFH = fopen(exportToCustom, "w");
+         if(customOutputFH == nullptr) {
+            fprintf(stderr, "ERROR: Unable to create custom export file %s: %s!\n",
+                    exportToCustom, strerror(errno));
+            if(bibTeXFile) {
+               freeNode(bibTeXFile);
+               bibTeXFile = nullptr;
+            }
+            return 1;
+         }
+      }
+
       PublicationSet publicationSet(countNodes(bibTeXFile));
       if(!interactive) {
          publicationSet.addAll(bibTeXFile);
@@ -974,11 +1101,11 @@ int main(int argc, char** argv)
          // ====== Export all to custom format ==============================
          if(exportToCustom) {
             if(PublicationSet::exportPublicationSetToCustom(
-                  &publicationSet, "%u",
+                  &publicationSet, "%n",
                   customPrintingHeader, customPrintingTrailer,
                   customPrintingTemplate, monthNames,
                   nbsp, lineBreak, useXMLStyle, downloadDirectory, mappings,
-                  stdout) == false) {
+                  customOutputFH) == false) {
                result = 1;
             }
          }
@@ -988,7 +1115,7 @@ int main(int argc, char** argv)
             fprintf(stderr, "Got %u publications from BibTeX file.\n",
                     (unsigned int)publicationSet.maxSize());
          }
-         result = handleInput(stdin, publicationSet,
+         result = handleInput(stdin, customOutputFH, publicationSet,
                               downloadDirectory, mappings,
                               checkURLs, checkNewURLsOnly, ignoreUpdatesForHTML,
                               exportToBibTeX, exportToSeparateBibTeXs,
@@ -998,6 +1125,15 @@ int main(int argc, char** argv)
          if((!quietMode) || (result > 0)) {
             fprintf(stderr, "Done. %u errors have occurred.\n", result);
          }
+      }
+
+      if(customOutputFH != stdout) {
+         if(fclose(customOutputFH) != 0) {
+            fprintf(stderr, "ERROR: Failed to close custom export file %s: %s!\n",
+                    exportToCustom, strerror(errno));
+            result = 1;
+         }
+         customOutputFH = nullptr;
       }
    }
    if(bibTeXFile) {

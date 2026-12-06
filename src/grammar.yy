@@ -29,6 +29,7 @@
 
 %{
 #include <stdio.h>
+#include <stdlib.h>
 #include "node.h"
 
 Node* bibTeXFile = nullptr;
@@ -38,7 +39,6 @@ Node* bibTeXFile = nullptr;
 %token T_OpeningBrace
 %token T_ClosingBrace
 %token T_Comma
-%token T_Equals
 
 %token T_Article
 %token T_Book
@@ -67,17 +67,13 @@ Node* bibTeXFile = nullptr;
 %token <iText> T_String
 %token <iText> T_Comment
 
-%destructor { free($$); } T_Keyword
-%destructor { free($$); } T_String
-%destructor { free($$); } T_Comment
-
-%type <nodePtr> bibTeXFile
 %type <nodePtr> publicationCollection
 %type <nodePtr> publication
 %type <nodePtr> publicationInfo
 %type <nodePtr> publicationInfoItem
-%type <nodePtr> publicationInfoJustComment
-%type <nodePtr> publicationInfoItemJustComment
+
+%destructor { free($$); }     T_Keyword T_String T_Comment
+%destructor { freeNode($$); } publicationCollection publication publicationInfo publicationInfoItem
 
 %union {
    char*        iText;
@@ -87,7 +83,7 @@ Node* bibTeXFile = nullptr;
 %%
 
 bibTeXFile
-    : publicationCollection { bibTeXFile = $$; }
+    : publicationCollection { bibTeXFile = $1; }
     ;
 
 publicationCollection
@@ -97,7 +93,7 @@ publicationCollection
 
 publication
     : T_Comment
-         { $$ = makePublication("Comment", NULL, makePublicationInfoItem("comment", $1)); free($1); }
+         { $$ = makePublication("Comment", nullptr, makePublicationInfoItem("comment", $1)); free($1); }
     | T_AT T_Article T_OpeningBrace T_Keyword T_Comma publicationInfo T_ClosingBrace
          { $$ = makePublication("Article", $4, $6); free($4); }
     | T_AT T_Book T_OpeningBrace T_Keyword T_Comma publicationInfo T_ClosingBrace
@@ -141,23 +137,23 @@ publication
     ;
 
 publicationInfo
-    : publicationInfoItem T_Comma publicationInfo              { $$ = makePublicationInfo($1, $3); }
-    | publicationInfoItem T_Comment publicationInfoJustComment { $$ = $1; free($2); }   /* Comments at end of entry */
-    | publicationInfoItem                                      { $$ = $1; }
+    : T_Comment publicationInfo
+         { free($1); $$ = $2; }
+    | publicationInfoItem T_Comma publicationInfo
+         { $$ = makePublicationInfo($1, $3); }
+    | publicationInfoItem
+         { $$ = $1; }
     ;
 
 publicationInfoItem
-    : T_Keyword T_String { $$ = makePublicationInfoItem($1, $2); free($1); free($2); }
-    | %empty { $$ = NULL; }
+    : T_Keyword T_String trailingComments
+         { $$ = makePublicationInfoItem($1, $2); free($1); free($2); }
+    | %empty
+         { $$ = nullptr; }
     ;
 
-/* Just comments at end of entry */
-publicationInfoJustComment
-   : publicationInfoItemJustComment T_Comment publicationInfoJustComment { free($2); $$ = NULL; }
-   | T_Comment { free($1); $$ = NULL; }
-   ;
-
-/* Just comments at end of entry */
-publicationInfoItemJustComment
-    : T_Comment { free($1); $$ = NULL; }
+trailingComments
+    : %empty
+    | trailingComments T_Comment
+         { free($2); }
     ;

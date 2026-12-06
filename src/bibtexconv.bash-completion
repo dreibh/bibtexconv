@@ -29,76 +29,112 @@
 # Contact: thomas.dreibholz@gmail.com
 
 
+# ###### Trim colon-prefixed completions when ':' is a word break ###########
+_bibtexconv_ltrim_colon()
+{
+   if type -t _comp_ltrim_colon_completions >/dev/null; then
+      _comp_ltrim_colon_completions "$1"
+   elif type -t __ltrim_colon_completions >/dev/null; then
+      __ltrim_colon_completions "$1"
+   fi
+}
+
+
 # ###### Bash completion for bibtexconv #####################################
 _bibtexconv()
 {
    # Based on: https://www.benningtons.net/index.php/bash-completion/
-   local cur prev words cword
+   # shellcheck disable=SC2034
+   local cur prev words cword comp_args split=false
    if type -t _comp_initialize >/dev/null; then
-      _comp_initialize || return
+      _comp_initialize -s -n : -- "$@" || return
    elif type -t _init_completion >/dev/null; then
-      _init_completion || return
+      _init_completion -s -n : || return
    else
       # Manual initialization for older bash completion versions:
       COMPREPLY=()
       cur="${COMP_WORDS[COMP_CWORD]}"
-      # shellcheck disable=SC2034
       prev="${COMP_WORDS[COMP_CWORD-1]}"
-      # shellcheck disable=SC2034,SC2124
-      words="${COMP_WORDS[@]}"
+      # shellcheck disable=SC2034
+      words=( "${COMP_WORDS[@]}" )
       # shellcheck disable=SC2034
       cword="${COMP_CWORD}"
+      if [ "${prev}" = "=" ] && [ "${COMP_CWORD}" -ge 2 ] ; then
+         prev="${COMP_WORDS[COMP_CWORD-2]}"
+         split=true
+      elif [ "${cur}" = "=" ] && [ "${COMP_CWORD}" -ge 1 ] ; then
+         prev="${COMP_WORDS[COMP_CWORD-1]}"
+         cur=""
+         split=true
+      fi
    fi
 
-   # ====== Parameters ======================================================
-   if [ "${cword}" -le 1 ] ; then
-      # BibTeX file names:
-      _filedir '@(bib)'
-      return
-   else
-      case "${prev}" in
-         #  ====== BibTeX file ==============================================
-         -B | --export-to-bibtex)
-            _filedir '@(bib)'
-            return
-            ;;
-         #  ====== XML file =================================================
-         -X | --export-to-xml)
-            _filedir '@(xml)'
-            return
-            ;;
-         #  ====== Generic file or directory ================================
-         -b | --export-to-separate-bibtexs | \
-         -x | --export-to-separate-xmls)
-            _filedir '@(bib)'
-            return
-            ;;
-         #  ====== Directory ================================================
-         -D | --store-downloads)
-            _filedir -d
-            return
-            ;;
-         #  ====== Generic value ============================================
-         -s | --nbsp      | \
-         -l | --linebreak | \
-         -m | --mapping)
-            return
-            ;;
-         *)
-            if [ "${cword}" -lt 1 ] ; then
-               # BibTeX file names:
-               _filedir '@(bib)'
-               return
-            fi
-            ;;
-      esac
+   # ====== Option arguments ================================================
+   case "${prev}" in
+      # ====== Standalone options ===========================================
+      -h | --help | -v | --version)
+         return 0
+         ;;
+      # ====== BibTeX file ==================================================
+      -B | --export-to-bibtex)
+         _filedir '@(bib)'
+         _bibtexconv_ltrim_colon "${cur}"
+         return 0
+         ;;
+      # ====== XML file =====================================================
+      -X | --export-to-xml)
+         _filedir '@(xml)'
+         _bibtexconv_ltrim_colon "${cur}"
+         return 0
+         ;;
+      # ====== Custom output file or prefix =================================
+      -b | --export-to-separate-bibtexs | \
+      -x | --export-to-separate-xmls    | \
+      -C | --export-to-custom)
+         _filedir
+         _bibtexconv_ltrim_colon "${cur}"
+         return 0
+         ;;
+      # ====== Directory ====================================================
+      -D | --store-downloads)
+         _filedir -d
+         _bibtexconv_ltrim_colon "${cur}"
+         return 0
+         ;;
+      # ====== Mapping (name:mapping_file:key_column:value_column) ==========
+      -m | --mapping)
+         if [[ "${cur}" == *:* ]] && [[ "${cur}" != *:*:* ]] ; then
+            local orig_cur="${cur}"
+            local prefix="${cur%%:*}:"
+            cur="${cur#*:}"
+            _filedir
+            local i
+            for i in "${!COMPREPLY[@]}"; do
+               COMPREPLY[i]="${prefix}${COMPREPLY[i]}"
+            done
+            compopt -o nospace 2>/dev/null
+            _bibtexconv_ltrim_colon "${orig_cur}"
+         fi
+         return 0
+         ;;
+      # ====== Arbitrary string value =======================================
+      -s | --nbsp | \
+      -l | --linebreak)
+         return 0
+         ;;
+   esac
+
+   if [ "${split}" = true ] ; then
+      return 0
    fi
 
-   # ====== All options =====================================================
-   local opts="
+   # ====== Options =========================================================
+   if [[ "${cur}" == -* ]] ; then
+      local opts="
 -B
 --export-to-bibtex
 -b
+--export-to-separate-bibtexs
 -X
 --export-to-xml
 -x
@@ -134,8 +170,14 @@ _bibtexconv()
 -v
 --version
 "
-   # shellcheck disable=SC2207
-   COMPREPLY=( $( compgen -W "${opts}" -- "${cur}" ) )
+      # shellcheck disable=SC2207
+      COMPREPLY=( $( compgen -W "${opts}" -- "${cur}" ) )
+      return 0
+   fi
+
+   # ====== BibTeX input file names =========================================
+   _filedir '@(bib)'
+   _bibtexconv_ltrim_colon "${cur}"
    return 0
 }
 
