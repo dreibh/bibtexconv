@@ -28,25 +28,26 @@
 .\" Contact: thomas.dreibholz@gmail.com
 .\"
 .\" ###### Setup ############################################################
-.Dd October 23, 2026
-.Dt bibtexconv\-odt 1
-.Os bibtexconv\-odt
+.Dd December 6, 2026
+.Dt bibtexconv-odt 1
+.Os bibtexconv-odt
 .\" ###### Name #############################################################
 .Sh NAME
-.Nm bibtexconv\-odt
+.Nm bibtexconv-odt
 .Nd ODT Helper Script for BibTeX Converter
 .\" ###### Synopsis #########################################################
 .Sh SYNOPSIS
-.Nm bibtexconv\-odt
+.Nm bibtexconv-odt
 .Ar Template_ODT Output_ODT BibTeX_File Export_Script
 .\" ###### Description ######################################################
 .Sh DESCRIPTION
-.Nm bibtexconv\-odt
+.Nm bibtexconv-odt
 runs
 .Xr bibtexconv 1
-to generate an OpenDocument Text (ODT) content.xml file, which
-is then joined with an existing template ODT file into an output ODT file.
-.Pp
+to generate an OpenDocument Text (ODT)
+.Pa content.xml
+file, which is then joined with an existing template ODT file into an output
+ODT file.
 .\" ###### Arguments ########################################################
 .Sh ARGUMENTS
 The following arguments have to be provided:
@@ -56,9 +57,11 @@ The template ODT file.
 .It Ar Output_ODT
 The output ODT file.
 .It Ar BibTeX_File
-The input BibTeX file for BibTeXConv.
+The input BibTeX file for
+.Xr bibtexconv 1 .
 .It Ar Export_Script
-The input export script for BibTeXConv.
+The input export script for
+.Xr bibtexconv 1 .
 .El
 .\" ###### Exit status ######################################################
 .Sh EXIT STATUS
@@ -67,7 +70,11 @@ The
 tool exits with 0 on success, and >0 in case of an error.
 .\" ###### Examples #########################################################
 .Sh EXAMPLES
-Export references from ExampleReferences.bib to MyPublications.odt as OpenDocument Text (ODT) according to the template ODT file:
+Export references from
+.Pa ExampleReferences.bib
+to
+.Pa MyPublications.odt
+as OpenDocument Text (ODT) according to the template ODT file:
 .Bd -literal -offset indent
 bibtexconv-odt \e
    /usr/share/doc/bibtexconv/examples/ODT-Template.odt \e
@@ -77,10 +84,12 @@ bibtexconv-odt \e
 .Ed
 .\" ###### See also #########################################################
 .Sh SEE ALSO
-.Xr bibtexconv 1
+.Xr bibtexconv 1 ,
+.Xr ietf2bibtex 1
 .\" ###### Notes ############################################################
 .Sh NOTES
-This program is part of BibTeXConv. The latest version of BibTeXConv can be found on the BibTeXConv Homepage at
+This program is part of BibTeXConv.
+The latest version of BibTeXConv can be found on the BibTeXConv Homepage at
 .Lk https://www.nntb.no/\(tidreibh/bibtexconv/ "BibTeXConv Homepage" .
 .\" ###### Authors ##########################################################
 .Sh AUTHORS

@@ -28,7 +28,7 @@
 .\" Contact: thomas.dreibholz@gmail.com
 .\"
 .\" ###### Setup ############################################################
-.Dd October 23, 2026
+.Dd December 6, 2026
 .Dt ietf2bibtex 1
 .Os ietf2bibtex
 .\" ###### Name #############################################################
@@ -53,14 +53,19 @@
 .\" ###### Description ######################################################
 .Sh DESCRIPTION
 .Nm ietf2bibtex
-creates a BibTeX entry for an IETF document (i.e. RFC or Internet Draft). The
-necessary information is automatically obtained from online XML references and
-the actual document. Note that author names are sometimes wrong, misspelled,
-incomplete or inconsistent. Therefore,
+creates a BibTeX entry (written to standard output) for an IETF document, i.e.\&
+an RFC or Internet Draft.
+The necessary information is automatically obtained from online IETF Datatracker
+and bibxml metadata as well as the actual text document, caching downloaded
+responses in
+.Pa /tmp/ietf2bibtex\-*.data .
+.Pp
+Note that author names in IETF metadata are sometimes wrong, misspelled,
+incomplete or inconsistent.
+Therefore,
 .Nm ietf2bibtex
-may read a file denoted as
-authors fix file. It contains name translations in the form of
-"Old Name" "New Name", for example:
+may read an authors fix file containing space\-separated name translations in
+the form of "Old Name" "New Name", for example:
 .Bd -literal -offset indent
 "A. Bundy"  "Al Bundy"
 "J. Muller" "Joe Müller"
@@ -71,38 +76,69 @@ Known limitations of
 .Nm ietf2bibtex :
 .Bl -bullet
 .It
-IETF metadata and documents only contain ASCII characters. To obtain the
-correct non\-ASCII author names (e.g. German, Norwegian, French, etc.), it
-is necessary to use authors\-fix.list.
+IETF metadata and documents frequently contain only ASCII characters.
+To obtain the correct non\-ASCII author names (e.g. German, Norwegian, French,
+etc.), it is necessary to use
+.Pa authors\-fix.list .
 .It
 IETF metadata often has wrong or limited author information for a document.
-ietf2bibtex tries to obtain the author information from the document.
+.Nm ietf2bibtex
+tries to obtain the full author information from the document text.
 Unusual formatting sometimes prevents this.
 .It
-IETF metadata often has the wrong date for a document.
-ietf2bibtex tries to obtain the date from the document.
+IETF metadata sometimes has the wrong publication date for a document.
+.Nm ietf2bibtex
+tries to verify and fix the date from the document text.
 Unusual formatting sometimes prevents this.
 .El
-.\" ###### Arguments ########################################################
-.Sh ARGUMENTS
-The following arguments may be provided:
+.\" ###### Options ##########################################################
+.Sh OPTIONS
+The following options and arguments may be provided:
 .Bl -tag -width indent
 .It Ar document Op Ar ...
-The name of the IETF document, e.g. like RFC5351 or draft\-dreibholz\-ipv4\-flowlabel. Multiple names may be provided.
+The name of the IETF document, e.g. RFC5351 (case\-insensitive), a specific
+Internet Draft revision such as draft\-dreibholz\-ipv4\-flowlabel\-21, or an
+unversioned Internet Draft name such as draft\-dreibholz\-ipv4\-flowlabel
+(which automatically resolves to the latest revision via the IETF Datatracker).
+Multiple document names may be provided.
 .It Fl a Ar file | Fl \-authors\-fix\-file Ar file
 Use the given file as authors fix file.
-If not provided, the default is used: try authors\-fix.list in the current
-directory first, then /usr/share/doc/bibtexconv/examples/authors\-fix.list.
+If neither
+.Fl a
+nor
+.Fl n
+is provided,
+.Nm ietf2bibtex
+tries
+.Pa authors\-fix.list
+in the current directory first, and then
+.Pa /usr/share/doc/bibtexconv/examples/authors\-fix.list .
 .It Fl n | Fl \-no\-authors\-fix\-file
-Use no authors fix file.
+Disable loading an authors fix file (overrides any preceding
+.Fl a
+option).
 .It Fl q | Fl \-quiet
 Print less progress information.
 .It Fl w | Fl \-verbose
-Print progress information (default).
+Print progress information to standard error (default).
 .It Fl h | Fl \-help
 Prints command help.
 .It Fl v | Fl \-version
 Prints program version.
+.El
+.\" ###### Files ############################################################
+.Sh FILES
+.Bl -tag -width indent
+.It Pa authors\-fix.list
+Default per\-directory authors fix file searched first when
+.Fl a
+and
+.Fl n
+are not specified.
+.It Pa /usr/share/doc/bibtexconv/examples/authors\-fix.list
+System\-wide fallback authors fix file.
+.It Pa /tmp/ietf2bibtex\-*.data
+Cached HTTP responses for fetched IETF metadata and document files.
 .El
 .\" ###### Exit status ######################################################
 .Sh EXIT STATUS
@@ -111,23 +147,39 @@ The
 tool exits with 0 on success, and >0 in case of an error.
 .\" ###### Examples #########################################################
 .Sh EXAMPLES
-.Bl -tag -width indent
-.It ietf2bibtex RFC5351
-Fetch metadata and create a BibTeX entry for RFC 5351.
-.It ietf2bibtex RFC5351 RFC5352 RFC5353 RFC5354 RFC5355 RFC5356 RFC5525 > RSerPool.bib
-Fetch metadata for multiple RFC documents and redirect the output to a BibTeX database file.
-.It ietf2bibtex \-\-quiet draft\-dreibholz\-ipv4\-flowlabel
-Process an Internet Draft quietly without progress output.
-.It ietf2bibtex \-\-verbose \-\-authors\-fix\-file /usr/share/doc/bibtexconv/examples/authors\-fix.list draft\-dreibholz\-rserpool\-delay
-Process an Internet Draft with explicit author name fixes enabled.
-.El
+Fetch metadata and create a BibTeX entry for RFC 5351:
+.Bd -literal -offset indent
+ietf2bibtex RFC5351
+.Ed
+.Pp
+Fetch metadata for multiple RFC documents and redirect the output to a BibTeX
+database file:
+.Bd -literal -offset indent
+ietf2bibtex \e
+   RFC5351 RFC5352 RFC5353 RFC5354 RFC5355 RFC5356 RFC5525 \e
+   > RSerPool.bib
+.Ed
+.Pp
+Process an Internet Draft quietly without progress output:
+.Bd -literal -offset indent
+ietf2bibtex --quiet draft-dreibholz-ipv4-flowlabel
+.Ed
+.Pp
+Process an Internet Draft with an explicit authors fix file:
+.Bd -literal -offset indent
+ietf2bibtex \e
+   --verbose \e
+   --authors-fix-file /usr/share/doc/bibtexconv/examples/authors-fix.list \e
+   draft-dreibholz-rserpool-delay
+.Ed
 .\" ###### See also #########################################################
 .Sh SEE ALSO
 .Xr bibtexconv 1 ,
-.Xr bibtexconv\-odt 1
+.Xr bibtexconv-odt 1
 .\" ###### Notes ############################################################
 .Sh NOTES
-This program is part of BibTeXConv. The latest version of BibTeXConv can be found on the BibTeXConv Homepage at
+This program is part of BibTeXConv.
+The latest version of BibTeXConv can be found on the BibTeXConv Homepage at
 .Lk https://www.nntb.no/\(tidreibh/bibtexconv/ "BibTeXConv Homepage" .
 .\" ###### Authors ##########################################################
 .Sh AUTHORS

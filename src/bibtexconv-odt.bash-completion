@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# kate: syntax Bash;
 # ==========================================================================
 #                ____  _ _   _____   __  ______
 #                | __ )(_) |_|_   _|__\ \/ / ___|___  _ ____   __
@@ -33,43 +34,44 @@
 _bibtexconv_odt()
 {
    # Based on: https://www.benningtons.net/index.php/bash-completion/
-   local cur prev words cword
+   # shellcheck disable=SC2034
+   local cur prev words cword comp_args
    if type -t _comp_initialize >/dev/null; then
-      _comp_initialize || return
+      _comp_initialize -- "$@" || return
    elif type -t _init_completion >/dev/null; then
       _init_completion || return
    else
       # Manual initialization for older bash completion versions:
       COMPREPLY=()
+      # shellcheck disable=SC2034
       cur="${COMP_WORDS[COMP_CWORD]}"
       # shellcheck disable=SC2034
       prev="${COMP_WORDS[COMP_CWORD-1]}"
-      # shellcheck disable=SC2034,SC2124
-      words="${COMP_WORDS[@]}"
       # shellcheck disable=SC2034
+      words=( "${COMP_WORDS[@]}" )
       cword="${COMP_CWORD}"
    fi
 
-   # ====== Parameters ======================================================
-   if [ "${cword}" -le 2 ] ; then
-      # OpenDocument Text (ODT) file names:
-      _filedir '@(odt)'
-      return
-   elif [ "${cword}" -le 3 ] ; then
-      # BibTeX file names:
-      _filedir '@(bib)'
-      return
-   elif [ "${cword}" -le 4 ] ; then
-      # Export script names:
-      _filedir '@(export)'
-      return
-   fi
+   # ====== Positional arguments ============================================
+   case "${cword}" in
+      1 | 2)
+         # Template_ODT and Output_ODT file names:
+         _filedir '@(odt)'
+         return 0
+         ;;
+      3)
+         # BibTeX_File file names:
+         _filedir '@(bib)'
+         return 0
+         ;;
+      4)
+         # Export_Script file names:
+         _filedir '@(export)'
+         return 0
+         ;;
+   esac
 
-   # ====== All options =====================================================
-   local opts="
-"
-   # shellcheck disable=SC2207
-   COMPREPLY=( $( compgen -W "${opts}" -- "${cur}" ) )
+   COMPREPLY=()
    return 0
 }
 

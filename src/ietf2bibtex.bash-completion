@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# kate: syntax Bash;
 # ==========================================================================
 #                ____  _ _   _____   __  ______
 #                | __ )(_) |_|_   _|__\ \/ / ___|___  _ ____   __
@@ -33,34 +34,51 @@
 _ietf2bibtex()
 {
    # Based on: https://www.benningtons.net/index.php/bash-completion/
-   local cur prev words cword
+   # shellcheck disable=SC2034
+   local cur prev words cword comp_args split=false
    if type -t _comp_initialize >/dev/null; then
-      _comp_initialize || return
+      _comp_initialize -s -- "$@" || return
    elif type -t _init_completion >/dev/null; then
-      _init_completion || return
+      _init_completion -s || return
    else
       # Manual initialization for older bash completion versions:
       COMPREPLY=()
       cur="${COMP_WORDS[COMP_CWORD]}"
-      # shellcheck disable=SC2034
       prev="${COMP_WORDS[COMP_CWORD-1]}"
-      # shellcheck disable=SC2034,SC2124
-      words="${COMP_WORDS[@]}"
+      # shellcheck disable=SC2034
+      words=( "${COMP_WORDS[@]}" )
       # shellcheck disable=SC2034
       cword="${COMP_CWORD}"
+      if [ "${prev}" = "=" ] && [ "${COMP_CWORD}" -ge 2 ] ; then
+         prev="${COMP_WORDS[COMP_CWORD-2]}"
+         split=true
+      elif [ "${cur}" = "=" ] && [ "${COMP_CWORD}" -ge 1 ] ; then
+         prev="${COMP_WORDS[COMP_CWORD-1]}"
+         cur=""
+         split=true
+      fi
    fi
 
-   # ====== Parameters ======================================================
+   # ====== Option arguments ================================================
    case "${prev}" in
-      #  ====== Generic file =============================================
+      # ====== Standalone options ===========================================
+      -h | --help | -v | --version)
+         return 0
+         ;;
+      # ====== Authors fix file =============================================
       -a | --authors-fix-file)
          _filedir
-         return
+         return 0
          ;;
    esac
 
-   # ====== All options =====================================================
-   local opts="
+   if [ "${split}" = true ] ; then
+      return 0
+   fi
+
+   # ====== Options =========================================================
+   if [[ "${cur}" == -* ]] ; then
+      local opts="
 -a
 --authors-fix-file
 -n
@@ -74,8 +92,21 @@ _ietf2bibtex()
 -v
 --version
 "
+      # shellcheck disable=SC2207
+      COMPREPLY=( $( compgen -W "${opts}" -- "${cur}" ) )
+      return 0
+   fi
+
+   # ====== IETF document prefixes ==========================================
+   local doc_prefixes="RFC draft- draft-ietf-"
+   if [[ "${cur}" == r* ]] ; then
+      doc_prefixes="rfc"
+   fi
    # shellcheck disable=SC2207
-   COMPREPLY=( $( compgen -W "${opts}" -- "${cur}" ) )
+   COMPREPLY=( $( compgen -W "${doc_prefixes}" -- "${cur}" ) )
+   if [ "${#COMPREPLY[@]}" -gt 0 ] ; then
+      compopt -o nospace 2>/dev/null
+   fi
    return 0
 }
 
