@@ -201,7 +201,7 @@ std::string PublicationSet::makeDownloadFileName(const char*        downloadDire
                                                  const std::string& anchor,
                                                  const std::string& mimeString)
 {
-   std::string extension = "data";
+   std::string extension = ".data";
    if(mimeString == "application/pdf") {
       extension = ".pdf";
    }
@@ -210,6 +210,9 @@ std::string PublicationSet::makeDownloadFileName(const char*        downloadDire
    }
    else if(mimeString == "text/html") {
       extension = ".html";
+   }
+   else if(mimeString == "image/svg+xml") {
+      extension = ".svg";
    }
    else if(mimeString == "text/plain") {
       extension = ".txt";
@@ -571,6 +574,7 @@ bool PublicationSet::exportPublicationSetToXML(PublicationSet* publicationSet,
 struct StackEntry {
    size_t pos;
    bool   skip;
+   char   openBracket;
 };
 
 // NOTE: PublicationSet::applyTemplate() will *NOT* be thread-safe!
@@ -1184,7 +1188,7 @@ std::string PublicationSet::applyTemplate(Node*                           public
          if(stack.empty()) {
             skip = false;   // Up to now, everything will be accepted
          }
-         struct StackEntry entry = { result.size(), skip };
+         struct StackEntry entry = { result.size(), skip, printingTemplate[i] };
          stack.push_back(entry);
       }
       else if( (printingTemplate[i] == ']') ||
@@ -1192,6 +1196,13 @@ std::string PublicationSet::applyTemplate(Node*                           public
          if(!stack.empty()) {
             StackEntry entry = stack.back();
             stack.pop_back();
+            const char expectedClose = (entry.openBracket == '[') ? ']' : ')';
+            if(printingTemplate[i] != expectedClose) {
+               fprintf(stderr,
+                       "ERROR: Mismatched '%c' for '%c' in custom printing template!\n",
+                       printingTemplate[i], entry.openBracket);
+               exit(1);
+            }
             if(skip == true) {
                result.erase(entry.pos);
                if(printingTemplate[i] == ']') {
@@ -1209,33 +1220,58 @@ std::string PublicationSet::applyTemplate(Node*                           public
          if(!stack.empty()) {
             StackEntry entry = stack.back();
             stack.pop_back();
-            // ====== Failed => try alternative ==========================
-            if(skip == true) {
+            // ====== Failed (while outer block is active) => try alternative
+            if( (skip == true) && (entry.skip == false) ) {
                result.erase(entry.pos);
                skip = entry.skip;
                stack.push_back(entry);
             }
-            // ====== Successful => skip alternative(s) ==================
+            // ====== Successful (or outer block already skipping) => skip alternative(s)
             else {
+               if(entry.skip == true) {
+                  result.erase(entry.pos);
+               }
                skip = entry.skip;
-               int levels = 1;
-               for(   ; i < printingTemplateSize; i++) {
+               std::vector<char> bracketStack;
+               bracketStack.push_back(entry.openBracket);
+               for(i++; i < printingTemplateSize; i++) {
                   if(printingTemplate[i] == '\\') {
+                     i++;
+                  }
+                  else if( (printingTemplate[i] == '%') &&
+                           (i + 1 < printingTemplateSize) ) {
+                     getNextAction((const char*)&printingTemplate[i + 1], i);
                      i++;
                   }
                   else {
                      if( (printingTemplate[i] == '[') ||
                          (printingTemplate[i] == '(') ) {
-                        levels++;
+                        bracketStack.push_back(printingTemplate[i]);
                      }
                      else if( (printingTemplate[i] == ']') ||
                               (printingTemplate[i] == ')') ) {
-                        levels--;
-                        if(levels == 0) {
+                        const char expectedClose =
+                           (bracketStack.back() == '[') ? ']' : ')';
+                        if(printingTemplate[i] != expectedClose) {
+                           fprintf(stderr,
+                                   "ERROR: Mismatched '%c' for '%c' in custom printing template!\n",
+                                   printingTemplate[i], bracketStack.back());
+                           exit(1);
+                        }
+                        bracketStack.pop_back();
+                        if(bracketStack.empty()) {
                            break;
                         }
                      }
                   }
+               }
+               if(!bracketStack.empty()) {
+                  const char missingClose =
+                     (bracketStack.back() == '[') ? ']' : ')';
+                  fprintf(stderr,
+                          "ERROR: Missing '%c' in custom printing template!\n",
+                          missingClose);
+                  exit(1);
                }
             }
          }

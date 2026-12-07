@@ -1797,7 +1797,7 @@ export
    EXPECTED_FILES "FallbacksOut.txt"
    FILE_REGEX_CHECKS
       "FallbacksOut.txt" "SubDay1\t%/%/é—📘\\|PUB=ShortPub\\|NONOTE\\|CL=english\\|XL=en\\|T=XML/DL=SubDay1\\.xml\\|WAS_EMPTY\\|DEP:Jane/Booklet Form/0123456789abcdef0123456789abcdef/application/xml/XML/2"
-      "FallbacksOut.txt" "SubDay2\t%/%/é—📘\\|\\|NOTE=Visible regular note\\|CL=klingon\\|NOXL\\|T=application/zip/DL=SubDay2data\\|WAS_EMPTY\\|DEP:Bob/application/zip/application/zip/1\\|WM\\|WD"
+      "FallbacksOut.txt" "SubDay2\t%/%/é—📘\\|\\|NOTE=Visible regular note\\|CL=klingon\\|NOXL\\|T=application/zip/DL=SubDay2[.]data\\|WAS_EMPTY\\|DEP:Bob/application/zip/application/zip/1\\|WM\\|WD"
       "FallbacksOut.txt" "SubDay3\t%/%/é—📘\\|\\|NONOTE\\|NOCL\\|NOXL\\|T=TXT/DL=SubDay3\\.txt\\|WAS_EMPTY"
    FILE_NOT_REGEX_CHECKS
       "FallbacksOut.txt" "SubDay1[^\n]*\\|WM"
