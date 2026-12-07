@@ -8,15 +8,15 @@ URL: https://www.nntb.no/~dreibh/bibtexconv/
 Source: https://www.nntb.no/~dreibh/bibtexconv/download/%{name}-%{version}.tar.xz
 
 AutoReqProv: on
+BuildRequires: bison
 BuildRequires: cmake
+BuildRequires: file
+BuildRequires: flex
 BuildRequires: gcc
 BuildRequires: gcc-c++
-BuildRequires: bison
-BuildRequires: flex
-BuildRequires: openssl-devel
 BuildRequires: libcurl-devel
-BuildRequires: xmllint
-BuildRequires: file
+BuildRequires: libxml2
+BuildRequires: openssl-devel
 BuildRequires: poppler-utils
 BuildRequires: python3
 BuildRequires: zip
