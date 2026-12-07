@@ -682,13 +682,27 @@ std::string PublicationSet::applyTemplate(Node*                           public
                   }
                   else if( (namingTemplate[p] == 'n') ||
                            (namingTemplate[p] == 'N') ) {
-                     const std::string fmt =
-                        "%" + std::string(&namingTemplate[begin], p - begin) + "u";
-                     if(namingTemplate[p] == 'n') {
-                        result += format(fmt.c_str(), gNumber);
+                     const unsigned int number =
+                        (namingTemplate[p] == 'n') ? gNumber : gTotalNumber;
+                     if(p == begin) {
+                        result += format("%u", number);
                      }
                      else {
-                        result += format(fmt.c_str(), gTotalNumber);
+                        const bool   zeroPad = (namingTemplate[begin] == '0');
+                        unsigned int width   = 0;
+                        for(size_t k = begin; k < p; k++) {
+                           width = (width * 10) + (unsigned int)(namingTemplate[k] - '0');
+                           if(width > 256) {
+                              fprintf(stderr, "ERROR: Bad naming template \"%s\"!\n", namingTemplate);
+                              exit(1);
+                           }
+                        }
+                        if(zeroPad) {
+                           result += format("%0*u", (int)width, number);
+                        }
+                        else {
+                           result += format("%*u", (int)width, number);
+                        }
                      }
                      inTemplate = false;
                      begin      = p + 1;
