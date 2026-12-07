@@ -21,8 +21,6 @@ BuildRequires: poppler-utils
 BuildRequires: python3
 BuildRequires: zip
 Requires: file
-Requires: libcurl
-Requires: openssl-libs
 Requires: poppler-utils
 Requires: zip
 
