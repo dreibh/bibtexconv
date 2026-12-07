@@ -40,15 +40,16 @@ EXPORT_SCRIPT="$4"
 
 # ====== Prepare temporary directory ========================================
 TEMP_DIRECTORY="$(mktemp -d -t bibtexconv-odt.XXXXXXXXXX)"
-trap 'rm -rf -- $TEMP_DIRECTORY' EXIT INT TERM HUP
+trap 'rm -rf -- "$TEMP_DIRECTORY"' EXIT INT TERM HUP
 
 # ====== Generate content.xml for ODT file ==================================
-bibtexconv "$BIBTEX_FILE" --quiet <"$EXPORT_SCRIPT" >"$TEMP_DIRECTORY/content.xml"
+bibtexconv --quiet -- "$BIBTEX_FILE" <"$EXPORT_SCRIPT" >"$TEMP_DIRECTORY/content.xml"
 
 # ====== Generate new ODT from template ODT with generated content.xml ======
-cp "$TEMPLATE_ODT" "$TEMP_DIRECTORY/template.odt"
+cp -- "$TEMPLATE_ODT" "$TEMP_DIRECTORY/template.odt"
+chmod u+w "$TEMP_DIRECTORY/template.odt"
 (
   cd "$TEMP_DIRECTORY"
   zip -q template.odt --out output.odt -r content.xml content.xml
 )
-cp "$TEMP_DIRECTORY/output.odt" "$OUTPUT_ODT"
+cp -- "$TEMP_DIRECTORY/output.odt" "$OUTPUT_ODT"
