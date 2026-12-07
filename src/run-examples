@@ -41,4 +41,4 @@ bibtexconv ExampleReferences.bib --export-to-bibtex=UpdatedReferences.bib --chec
 
 bibtexconv-odt ODT-Template.odt MyPublications.odt ExampleReferences.bib odt-example.export
 
-soffice --convert-to docx MyPublications.odt
+libreoffice --convert-to docx MyPublications.odt
