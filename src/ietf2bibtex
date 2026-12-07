@@ -18,7 +18,7 @@
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
+#
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -29,13 +29,13 @@
 #
 # Contact: thomas.dreibholz@gmail.com
 
-import codecs
 import csv
 import getopt
 import hashlib
 import os
 import re
 import sys
+import tempfile
 import urllib.request
 import xml.dom.minidom
 
@@ -77,10 +77,19 @@ monthNameTable = [ "January", "February", "March", "April",
                    "INVALID" ]
 
 
+# ###### Decode UTF-8 line with ISO-8859-1 fallback #########################
+def decodeLine(rawLine : bytes) -> str:
+   try:
+      return rawLine.decode("utf-8")
+   except UnicodeDecodeError:
+      return rawLine.decode("iso-8859-1")
+
+
 # ###### Fetch URL, with caching ############################################
 def fetch(url : str) -> BinaryIO:
    urlHash       : Final[str] = hashlib.sha256(url.encode("utf-8")).hexdigest()
-   cacheFileName : Final[str] = "/tmp/ietf2bibtex-" + urlHash + ".data"
+   cacheFileName : Final[str] = os.path.join(tempfile.gettempdir(),
+                                             "ietf2bibtex-" + urlHash + ".data")
 
    if not os.path.exists(cacheFileName):
       if verboseMode == True:
@@ -91,7 +100,14 @@ def fetch(url : str) -> BinaryIO:
       opener.addheaders = [ ( "User-agent", "bibtexconv/2.0" ) ]
       urllib.request.install_opener(opener)
 
-      inputFile = urllib.request.urlretrieve(url, cacheFileName)
+      tempCacheFileName : Final[str] = cacheFileName + ".tmp." + str(os.getpid())
+      try:
+         urllib.request.urlretrieve(url, tempCacheFileName)
+         os.replace(tempCacheFileName, cacheFileName)
+      except:
+         if os.path.exists(tempCacheFileName):
+            os.unlink(tempCacheFileName)
+         raise
    else:
       if verboseMode == True:
          sys.stderr.write("Using cached " + url + " from " + cacheFileName + " ...\n")
@@ -109,12 +125,17 @@ def getMetadata(document : str) -> tuple[str,list[dict[str,str]]]:
          datatrackerURL = datatrackerPrefix + document.lower() + "/bibtex/"
       else:
          datatrackerURL = datatrackerPrefix + document.lower() + "/99/bibtex/"
-      datatrackerStatus = fetch(datatrackerURL).readlines()
+      try:
+         with fetch(datatrackerURL) as metadataFile:
+            datatrackerStatus = metadataFile.readlines()
+      except Exception as e:
+         sys.stderr.write("ERROR: Failed to get metadata from " + datatrackerURL + ": " + str(e) + "!\n")
+         sys.exit(1)
 
       numberRE : Final[re.Pattern[str]] = re.compile(r"^(number[ \t]*=[ \t]*\{)([^ ]*)-([0-9]+)\},$")
       authorRE : Final[re.Pattern[str]] = re.compile(r"^([ \t]*author[ \t]*=[ \t]*{)(.*)(})")
       for line in datatrackerStatus:
-         lineStr : str                     = line.decode("utf-8").strip()
+         lineStr : str                     = decodeLine(line).strip()
          match   : Optional[re.Match[str]] = numberRE.match(lineStr)
          if match is not None:
             name           = match.group(2)
@@ -129,20 +150,23 @@ def getMetadata(document : str) -> tuple[str,list[dict[str,str]]]:
             if match is not None:
                names : list[str] = match.group(2).split(" and ")
                for name in names:
+                  name = name.strip()
                   # Work-around for lower-case first character in name:
                   if len(name) > 0:
                      name = name[0].upper() + name[1:]
                   fullname : str = re.sub(r"^(Professor |Dr\. )", "",
                                       re.sub(r" ([A-Z]) ", " \\1. ",
-                                         re.sub(r"(\.)([A-Z])", ". \\2", name)))
-                  n        : list[str] = fullname.split(" ")
-                  surname  : str      = n[len(n) - 1]
-                  initials : str      = ""
+                                         re.sub(r"(\.)([A-Z])", ". \\2", name))).strip()
+                  n : list[str] = fullname.split()
+                  if len(n) == 0:
+                     continue
+                  surname  : str = n[len(n) - 1]
+                  initials : str = ""
                   for i in range(0, len(n) - 1):
                      initials = initials + n[i][0] + "."
                   authorList.append(
                      {
-                        "fullname": fullname,
+                        "fullname": " ".join(n),
                         "initials": initials,
                         "surname":  surname
                      }
@@ -172,7 +196,7 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
    # ====== Get information from BibTeX file ================================
    url   : str = ""
-   match : Optional[re.Match[str]] = re.match(r"^draft-(.*)$", document)
+   match : Optional[re.Match[str]] = re.match(r"^draft-(.+)$", document)
    if match is not None:
       url, unsortedAuthorList = getMetadata(document)
       documentType = "Internet Draft"
@@ -184,7 +208,7 @@ def getBibTeXForIETFDocument(document : str) -> None:
          institution  = "IETF, Individual Submission"
 
    if url == "":
-      match = re.match(r"^[Rr][Ff][Cc]([0-9]*)$", document)
+      match = re.match(r"^[Rr][Ff][Cc]([0-9]+)$", document)
       if match is not None:
          url, unsortedAuthorList = getMetadata(document)
          documentType    = "RFC"
@@ -201,8 +225,8 @@ def getBibTeXForIETFDocument(document : str) -> None:
 
    # ====== Get document information from XML file ==========================
    try:
-      xmlFile     : BinaryIO                 = fetch(url)
-      xmlDocument : xml.dom.minidom.Document = xml.dom.minidom.parse(xmlFile)
+      with fetch(url) as xmlFile:
+         xmlDocument : xml.dom.minidom.Document = xml.dom.minidom.parse(xmlFile)
    except Exception as e:
       sys.stderr.write("ERROR: Failed to get XML information from " + url + ": " + str(e) + "!\n")
       sys.exit(1)
@@ -222,16 +246,21 @@ def getBibTeXForIETFDocument(document : str) -> None:
    for authorListEntry in authorList:
       if not "fullname" in authorListEntry.attributes:
          continue
-      if authorListEntry.attributes["fullname"].value.find("@") != -1:
-         sys.stderr.write("ERROR: Bad author entry in " + document + ": " + authorListEntry.attributes["fullname"].value + "\n")
+      fullnameAttr : str = authorListEntry.attributes["fullname"].value
+      if fullnameAttr.find("@") != -1:
+         sys.stderr.write("ERROR: Bad author entry in " + document + ": " + fullnameAttr + "\n")
          sys.exit(1)
-      if authorListEntry.attributes["fullname"].value[1] == ".":
-         authorRegExp = authorListEntry.attributes["initials"].value[0] + r"[a-zA-Z][a-zA-Z\s\.\- ]*" + \
-                        authorListEntry.attributes["surname"].value
+      if ((len(fullnameAttr) > 1) and (fullnameAttr[1] == ".") and
+          ("initials" in authorListEntry.attributes) and
+          (len(authorListEntry.attributes["initials"].value) > 0) and
+          ("surname" in authorListEntry.attributes)):
+         authorRegExp = re.escape(authorListEntry.attributes["initials"].value[0]) + \
+                        r"[a-zA-Z][a-zA-Z\s\.\- ]*" + \
+                        re.escape(authorListEntry.attributes["surname"].value)
       else:
-         authorRegExp = authorListEntry.attributes["fullname"].value
+         authorRegExp = re.escape(fullnameAttr)
       authorRegExpList.append(authorRegExp)
-      fullAuthorList.append(authorListEntry.attributes["fullname"].value)
+      fullAuthorList.append(fullnameAttr)
 
    # ------ Get sorted author list from unsorted author list ----------------
    if unsortedAuthorList is not None:
@@ -243,6 +272,8 @@ def getBibTeXForIETFDocument(document : str) -> None:
          for a in unsortedAuthorList:
             if (("surname"  in authorListEntry.attributes) and
                 ("initials" in authorListEntry.attributes) and
+                (len(authorListEntry.attributes["initials"].value) > 0) and
+                (len(a["initials"]) > 0) and
                 (authorListEntry.attributes["surname"].value     == a["surname"]) and
                 (authorListEntry.attributes["initials"].value[0] == a["initials"][0])):
                fullAuthorList.append(a["fullname"])
@@ -258,26 +289,30 @@ def getBibTeXForIETFDocument(document : str) -> None:
    dateList = xmlDocument.getElementsByTagName("date")
    month : int = 0
    try:
-      for monthName in monthNameTable:
-         month = month + 1
-         if monthName == dateList[0].attributes["month"].value:
-            break
+      monthAttr : str = dateList[0].attributes["month"].value
+      if monthAttr in monthNameTable[0:12]:
+         month = monthNameTable.index(monthAttr) + 1
    except:
       month = 0
    try:
       day : int = int(dateList[0].attributes["day"].value)
    except:
       day = 0
+   year : int = 0
    try:
-      year : int = int(dateList[0].attributes["year"].value)
+      year = int(dateList[0].attributes["year"].value)
    except:
-      l : Final[int] = len(dateList[0].attributes["year"].value)
-      year = int(dateList[0].attributes["year"].value[l-4:l])
+      try:
+         l : Final[int] = len(dateList[0].attributes["year"].value)
+         year = int(dateList[0].attributes["year"].value[l-4:l])
+      except:
+         year = 0
 
    # ------ Get title -------------------------------------------------------
    titleList = xmlDocument.getElementsByTagName("title")
    title : Optional[str] = None
-   if isinstance(titleList[0].childNodes[0], xml.dom.minidom.Text):
+   if ((len(titleList) > 0) and (len(titleList[0].childNodes) > 0) and
+       isinstance(titleList[0].childNodes[0], xml.dom.minidom.Text)):
       title = titleList[0].childNodes[0].data
       assert title is not None
       title = title.strip().replace(" (", "~(")
@@ -289,11 +324,12 @@ def getBibTeXForIETFDocument(document : str) -> None:
    name   : Optional[str] = None
    doi    : Optional[str] = None
    for seriesInfo in seriesInfoList:
-      if seriesInfo.attributes["name"].value in ["RFC", "Internet-Draft"]:
-         series = seriesInfo.attributes["name"].value
-         name   = seriesInfo.attributes["value"].value
-      elif seriesInfo.attributes["name"].value == "DOI":
-         doi = seriesInfo.attributes["value"].value
+      if (("name" in seriesInfo.attributes) and ("value" in seriesInfo.attributes)):
+         if seriesInfo.attributes["name"].value in ["RFC", "Internet-Draft"]:
+            series = seriesInfo.attributes["name"].value
+            name   = seriesInfo.attributes["value"].value
+         elif seriesInfo.attributes["name"].value == "DOI":
+            doi = seriesInfo.attributes["value"].value
 
    # ------ Get URL ---------------------------------------------------------
    formatList = xmlDocument.getElementsByTagName("format")
@@ -340,115 +376,109 @@ def getBibTeXForIETFDocument(document : str) -> None:
          if oldLength == newLength:
             break
 
-   # ====== Get full author list from text file ================================
+   # ====== Get full author list from text file =============================
    try:
       txtFile = fetch(url)
    except Exception as e:
       sys.stderr.write("ERROR: Failed to get document from " + url + ": " + str(e) + "!\n")
       sys.exit(1)
 
-   inAuthorsSection : bool  = False
-   foundDate        : bool  = False
-   line             : bytes = txtFile.readline()
-   lineNumber       : int   = 0
-   while line:
-      lineNumber = lineNumber + 1
+   with txtFile:
+      inAuthorsSection : bool  = False
+      foundDate        : bool  = False
+      line             : bytes = txtFile.readline()
+      lineNumber       : int   = 0
+      while line:
+         lineNumber = lineNumber + 1
+         d : str = decodeLine(line).strip()
 
-      # ====== RFC category =================================================
-      if lineNumber < 30:
-         if re.search(r"^Category:", line.decode().strip()):
-            match = re.match(r"^Category: (.*)[ ][ ].*$", line.decode().strip())
-            if match is not None:
-               category = match.group(1).strip()
-               if documentType == "RFC":
-                  if category != "Experimental":
-                     documentType = category + " RFC"
-         if foundDate == False:
-            match = re.match(r"^.*(January|February|March|April|May|June|July|August|September|October|November|December)( [0-9]+[,]|)[ ]*([0-9][0-9][0-9][0-9])$", line.decode().strip())
-            if match is not None:
-               foundDate = True
+         # ====== RFC category ==============================================
+         if lineNumber < 30:
+            if re.search(r"^Category:", d):
+               match = re.match(r"^Category: (.*)[ ][ ].*$", d)
+               if match is not None:
+                  category = match.group(1).strip()
+                  if documentType == "RFC":
+                     if category != "Experimental":
+                        documentType = category + " RFC"
+            if foundDate == False:
+               match = re.match(r"^.*(January|February|March|April|May|June|July|August|September|October|November|December)( [0-9]+[,]|)[ ]*([0-9][0-9][0-9][0-9])$", d)
+               if match is not None:
+                  foundDate = True
 
-               # ====== Get year ============================================
-               newYear = int(match.group(3))
-               if newYear != year:
-                  if verboseMode == True:
-                     sys.stderr.write("Fix: Year " + str(year) + " -> " + str(newYear) + "\n")
-                  year = newYear
+                  # ====== Get year =========================================
+                  newYear = int(match.group(3))
+                  if newYear != year:
+                     if verboseMode == True:
+                        sys.stderr.write("Fix: Year " + str(year) + " -> " + str(newYear) + "\n")
+                     year = newYear
 
-               # ====== Get month ===========================================
-               newMonth = 0
-               for monthName in monthNameTable:
-                  newMonth = newMonth + 1
-                  if monthName == match.group(1):
-                     break
-               if newMonth != month:
-                  if verboseMode == True:
-                     sys.stderr.write("Fix: Month " + str(month) + " -> " + str(newMonth) + "\n")
-                  month = newMonth
+                  # ====== Get month ========================================
+                  newMonth = 0
+                  for monthName in monthNameTable:
+                     newMonth = newMonth + 1
+                     if monthName == match.group(1):
+                        break
+                  if newMonth != month:
+                     if verboseMode == True:
+                        sys.stderr.write("Fix: Month " + str(month) + " -> " + str(newMonth) + "\n")
+                     month = newMonth
 
-               # ====== Get day =============================================
-               m2 = re.match(r".* ([0-9]+) " + monthNameTable[month - 1] + " " + str(year) + "$", line.decode().strip())
-               if m2 is not None:
-                  newDay = int(m2.group(1))
+                  # ====== Get day ==========================================
+                  m2 = re.match(r".* ([0-9]+) " + monthNameTable[month - 1] + " " + str(year) + "$", d)
+                  if m2 is not None:
+                     newDay = int(m2.group(1))
+                  else:
+                     try:
+                        newDay = int(match.group(2).replace(",", ""))
+                     except:
+                        newDay = 0
+                  if ((newDay != 0) and (newDay != day)):
+                     if verboseMode == True:
+                        sys.stderr.write("Fix: Day " + str(day) + " -> " + str(newDay) + "\n")
+                     day = newDay
+
+               # ====== Author ==============================================
                else:
-                  try:
-                     newDay = int(match.group(2).replace(",", ""))
-                  except:
-                     newDay = 0
-               if ((newDay != 0) and (newDay != day)):
-                  if verboseMode == True:
-                     sys.stderr.write("Fix: Day " + str(day) + " -> " + str(newDay) + "\n")
-                  day = newDay
+                  block = re.sub(".*[ \t][ \t]", "", d)
+                  i = 0
+                  for authorRegExpListEntry in authorRegExpList:
+                     match = re.match(r"^(.*)(" + authorRegExpListEntry + ")([\t ]*|$)", block)
+                     if match is not None:
+                        if len(match.group(2)) >= len(fullAuthorList[i]):
+                           fullAuthorList[i] = str(match.group(2))
+                     i = i + 1
 
-            # ====== Author =================================================
-            else:
-               block = re.sub(".*[ \t][ \t]", "", line.decode().strip())
+         # ====== Authors section ===========================================
+         if len(authorRegExpList) < 1:
+            line = txtFile.readline()
+            continue
+         if inAuthorsSection == True:
+            # ------ Check for end of author section ------------------------
+            if re.search(r"^[0-9\.]*  ", d):
+               inAuthorsSection = False
+
+            # ------ Parse author section -----------------------------------
+            elif not re.search(r"^[\s]*$", d):
                i = 0
-               for authorRegExpListEntry in authorRegExpList:
-                  match = re.match(r"^(.*)(" + authorRegExpListEntry + ")([\t ]*|$)", block)
+               for author in authorRegExpList:
+                  match = re.match(r"^(.*)(" + author + ")([\t ].*|,.*|)$", d)
                   if match is not None:
                      if len(match.group(2)) >= len(fullAuthorList[i]):
                         fullAuthorList[i] = str(match.group(2))
                   i = i + 1
-
-      # ====== Authors section ==============================================
-      if len(authorRegExpList) < 1:
-         line = txtFile.readline()
-         continue
-      if inAuthorsSection == True:
-         try:
-            d = line.decode().strip()
-         except:
-            d = ""
-
-         # ------ Check for end of author section ---------------------------
-         if re.search(r"^[0-9\.]*  ", d):
-            inAuthorsSection = False
-
-         # ------ Parse author section --------------------------------------
-         elif not re.search(r"^[\s]*$", d):
-            i = 0
-            for author in authorRegExpList:
-               match = re.match(r"^(.*)(" + author + ")([\t ].*|,.*|)$", line.decode().strip())
-               if match is not None:
-                  if len(match.group(2)) >= len(fullAuthorList[i]):
-                     fullAuthorList[i] = str(match.group(2))
-               i = i + 1
-      else:
-         try:
-            match = re.search(r"(^([0-9\.]*|[A-Z]\.)[ \t]+.*|^)(Editors|Authors|Authors\'[ \t]+Addresses|Author\'s[ \t]+Address|Editor\'s[ \t]+Address|Author[ \t]+Information).*$", line.decode().strip(), re.IGNORECASE)
+         else:
+            match = re.search(r"(^([0-9\.]*|[A-Z]\.)[ \t]+.*|^)(Editors|Authors|Authors\'[ \t]+Addresses|Author\'s[ \t]+Address|Editor\'s[ \t]+Address|Author[ \t]+Information).*$", d, re.IGNORECASE)
             if match is not None:
-               m2 = re.search(r"\. \.[ \t]*[0-9]+$", line.decode().strip())
+               m2 = re.search(r"\. \.[ \t]*[0-9]+$", d)
                if m2 is None:
                   inAuthorsSection = True
-         except:
-            pass
 
-      line = txtFile.readline()
+         line = txtFile.readline()
 
-   # ====== Fix author list via author fix file ================================
+   # ====== Fix author list via author fix file =============================
    csv.register_dialect("authors-fix", delimiter=" ", quoting=csv.QUOTE_MINIMAL, skipinitialspace=True)
-   inputCSV = None
+   inputRows : Optional[list[list[str]]] = None
    if authorsFixFile == "DEFAULT":
       authorsFixFileList = [ "authors-fix.list", "/usr/share/doc/bibtexconv/examples/authors-fix.list" ]
    elif authorsFixFile is not None:
@@ -458,20 +488,22 @@ def getBibTeXForIETFDocument(document : str) -> None:
    for authorsFixFileName in authorsFixFileList:
       if os.path.exists(authorsFixFileName):
          try:
-            inputFile = codecs.open(authorsFixFileName, "r", "utf-8")
-            inputCSV  = csv.reader(inputFile, dialect="authors-fix")
+            with open(authorsFixFileName, "r", encoding="utf-8") as inputFile:
+               inputRows = list(csv.reader(inputFile, dialect="authors-fix"))
             break
          except:
             pass
 
-   if ((authorsFixFile is not None) and (inputCSV is None)):
+   if ((authorsFixFile is not None) and (inputRows is None)):
       sys.stderr.write("ERROR: Unable to load authors fix file. Use option --authors-fix-file FILE or --no-authors-fix-file!\n")
       sys.exit(1)
-   elif inputCSV is not None:
+   elif inputRows is not None:
       if verboseMode == True:
          sys.stderr.write("NOTE: Using authors fix file " + authorsFixFileName + "\n")
 
-      for row in inputCSV:
+      for row in inputRows:
+         if ((len(row) < 2) or row[0].startswith("#")):
+            continue
          for i in range(0, len(fullAuthorList), 1):
             if row[0] == fullAuthorList[i]:
                if verboseMode == True:
@@ -506,7 +538,8 @@ def getBibTeXForIETFDocument(document : str) -> None:
       sys.stdout.write('\tday = "' + str(day) + '",\n')
    if ((month >= 1) and (month <= 12)):
       sys.stdout.write("\tmonth = " + monthIDTable[month - 1] + ",\n")
-   sys.stdout.write('\tyear = "' + str(year) + '",\n')
+   if year > 0:
+      sys.stdout.write('\tyear = "' + str(year) + '",\n')
 
    if institution is not None:
       sys.stdout.write('\tinstitution = "' + institution + '",\n')

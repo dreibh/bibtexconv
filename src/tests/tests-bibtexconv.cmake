@@ -2208,3 +2208,390 @@ ADD_CLI_TEST(
    FILE_REGEX_CHECKS
       "QuoteAndMd5Out.bib" "url\\.md5 = \"ignore\""
 )
+
+# ====== Braced strings, CRLF in strings and multi-file error cleanup =======
+ADD_CLI_TEST(
+   NAME   bibtexconv-lexer-braced-strings-crlf-and-parse-cleanup
+   LABELS bibtexconv
+   WRITE_FILES
+      "BracedAndCrlf.bib" "@Book{ BracedEntry2025,\r\n   AUTHOR = {Alice Smith and {Beta Corp}},\r\n   TITLE = {Braced {Inner {Deep}}\r\nSecondLine and Escaped \\{braces\\} and \\\\},\r\n   PUBLISHER = {Braced Press},\r\n   YEAR = {2025},\r\n   zfield = {Zeta},\r\n   afield = {Alpha}\r\n}\r\n@Article{ CrlfQuoted2025,\r\n   author = \"Bob Jones\",\r\n   title = \"QuotedLine1\r\nQuotedLine2\",\r\n   journal = \"CRLF Journal\",\r\n   year = \"2025\",\r\n   note = \"Note with } unbalanced brace\"\r\n}\r\n"
+      "AtBrace.bib" "@{ NoType\n"
+   COMMAND           "$<TARGET_FILE:bibtexconv>" "BracedAndCrlf.bib"
+                     "--export-to-bibtex=BracedPass1.bib" --non-interactive
+   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "BracedPass1.bib"
+                     "--export-to-bibtex=BracedPass2.bib" --non-interactive
+   COMMAND_3         "$<TARGET_FILE:bibtexconv>" "BracedAndCrlf.bib" "AtBrace.bib" --non-interactive
+   EXPECTED_EXIT_3   NONZERO
+   STDERR_REGEX      "ERROR in line 1:"
+   EXPECTED_FILES    "BracedPass1.bib" "BracedPass2.bib"
+   COMPARE_BIB_FILES "BracedPass1.bib" "BracedPass2.bib"
+   FILE_REGEX_CHECKS
+      "BracedPass1.bib" [=[SecondLine and Escaped \\{braces\\} and \\\\}"]=]
+      "BracedPass1.bib" "afield = \"Alpha\",\n\tzfield = \"Zeta\""
+      "BracedPass1.bib" "QuotedLine1\nQuotedLine2"
+      "BracedPass1.bib" "note = \"Note with } unbalanced brace\""
+)
+
+# ====== Multi-file missing 2nd input and whitespace-only input errors ======
+ADD_CLI_TEST(
+   NAME   bibtexconv-multifile-missing-second-and-whitespace-only-errors
+   LABELS bibtexconv
+   WRITE_FILES
+      "WhitespaceOnly.bib" "   \n\t  \r\n"
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "${TESTDATA_DIR}/SingleEntry.bib"
+                   "nonexistent-second.bib" -n
+   EXPECTED_EXIT   NONZERO
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "WhitespaceOnly.bib" -n
+   EXPECTED_EXIT_2 NONZERO
+   STDERR_REGEX
+      "ERROR: Unable to open BibTeX input file nonexistent-second\\.bib!"
+      "ERROR in line 3:"
+)
+
+# ====== Mapping escapes/quotes/short rows and CLI note/colon edge cases ====
+ADD_CLI_TEST(
+   NAME   bibtexconv-mappings-quotes-escapes-short-rows-and-colon-errors
+   LABELS bibtexconv
+   WRITE_FILES
+      "special.map" "KeyCol\tValCol\r\nShortRowOnlyOneCol\r\n\"DupKey\"\t\"OldVal\"\r\n\"DupKey\"\t\"NewVal\"\r\n\\ LeadingSpace\tLeadingVal\r\nmid\"quoted space\"key\tMidQuoteVal\r\n"
+      "MapCases.bib" [=[
+@Misc{ OnlyIsbnNote2025,
+   note = "ISBN 0-00-000000-0 only field"
+}
+@Book{ BothIsbnAndIssn2025,
+   author = "Alice",
+   title = "Book With Both ISBN and ISSN",
+   publisher = "Test Press",
+   year = "2025",
+   url = "https://example.org/book.pdf",
+   isbn = "978-3-16-148410-0",
+   issn = "2070-1721",
+   note = "ISSN 0000-0000 unbraced stale note"
+}
+]=]
+      "map-special.export" [=[
+templatenew
+template [DupKey%{map:m}]/[\\ LeadingSpace%{map:m}]/[mid"quoted space"key%{map:m}]\n
+cite OnlyIsbnNote2025
+export
+]=]
+   COMMAND         "$<TARGET_FILE:bibtexconv>" "MapCases.bib"
+                   -m "m:special.map:KeyCol:ValCol"
+                   -s _ -l / -q
+                   --add-url-command
+                   --skip-notes-with-isbn-and-issn
+                   -B "SkippedNotes.bib"
+                   -C "MapSpecialOut.txt"
+   INPUT_FILE      "map-special.export"
+   COMMAND_2       "$<TARGET_FILE:bibtexconv>" "MapCases.bib"
+                   -n --add-notes-with-isbn-and-issn
+                   -B "AddedBoth.bib"
+   COMMAND_3       "$<TARGET_FILE:bibtexconv>" "MapCases.bib"
+                   -m "a:b:c" -n
+   EXPECTED_EXIT_3 NONZERO
+   STDERR_REGEX    "ERROR: Bad mapping specification a:b:c!"
+   EXPECTED_FILES  "SkippedNotes.bib" "AddedBoth.bib" "MapSpecialOut.txt"
+   FILE_REGEX_CHECKS
+      "MapSpecialOut.txt" "^NewVal/LeadingVal/MidQuoteVal"
+      "SkippedNotes.bib"  "@Misc\\{ OnlyIsbnNote2025,\n\n\\}"
+      "AddedBoth.bib"     "note = \"\\{ISBN\\} 978-3-16-148410-0\""
+   FILE_NOT_REGEX_CHECKS
+      "SkippedNotes.bib"  "stale note"
+      "AddedBoth.bib"     "note = \"\\{ISSN\\}"
+      "MapSpecialOut.txt" "OldVal"
+)
+
+# ====== Comment subdivision lookahead and XML target attribute escaping ====
+ADD_CLI_TEST(
+   NAME   bibtexconv-comments-subdivisions-and-xml-target-escaping
+   LABELS bibtexconv
+   WRITE_FILES
+      "SubComments.bib" [=[
+% Leading comment before SubC1
+@Misc{ SubC1, author = "Alice", title = "First",  year = "2025" }
+% Middle comment 1
+% Middle comment 2
+@Misc{ SubC2, author = "Bob",   title = "Second", year = "2025" }
+% Middle comment 3
+@Misc{ SubC3, author = "Carol", title = "Third",  year = "2025" }
+% Trailing comment 1
+% Trailing comment 2
+]=]
+      "sub-comments.export" [=[
+templatenew
+template [%{begin-subdivision-year}B:]%{label}[%{within-subdivision-year}:W][%{end-subdivision-year}:E]\n
+citeAll
+export
+]=]
+      "XmlCommentTarget.bib" [=[
+% Leading XML comment
+@Misc{ TargetEscapeEntry,
+   author = "Alice",
+   title = "Undated Entry With Special Target Characters",
+   url = "https://example.org/~user/a--b?x=1&y=2&t=<tag>&q=\"quot\"&s='apos'",
+   url.mime = "invalidmime"
+}
+% Trailing XML comment
+]=]
+   COMMAND        "$<TARGET_FILE:bibtexconv>" "SubComments.bib"
+                  -q -C "SubCommentsOut.txt"
+   INPUT_FILE     "sub-comments.export"
+   COMMAND_2      "$<TARGET_FILE:bibtexconv>" "XmlCommentTarget.bib"
+                  -n -X "SingleCommentTarget.xml"
+   EXPECTED_FILES "SubCommentsOut.txt" "SingleCommentTarget.xml"
+   XMLLINT_FILES  "SingleCommentTarget.xml"
+   XPATH_CHECKS
+      "SingleCommentTarget.xml" "//*[local-name()='reference' and @anchor='TargetEscapeEntry' and contains(@target, '~user/a--b') and contains(@target, '<tag>')]"
+      "SingleCommentTarget.xml" "//*[local-name()='format' and @type='']"
+   XPATH_NOT_CHECKS
+      "SingleCommentTarget.xml" "//*[local-name()='date']"
+   FILE_REGEX_CHECKS
+      "SubCommentsOut.txt"      "^B:SubC1\nSubC2:W\nSubC3:E"
+      "SingleCommentTarget.xml" "<!-- 1 -->"
+      "SingleCommentTarget.xml" "<!-- 2 -->"
+)
+
+# ====== pdfinfo extraction, empty --store-downloads= and rename() failure ==
+ADD_CLI_TEST(
+   NAME      bibtexconv-url-pdfinfo-empty-download-dir-and-rename-error
+   LABELS    bibtexconv
+   MAKE_DIRS "bin" "payloads" "Downloads"
+   WRITE_FILES
+      "bin/pdfinfo" [=[#!/bin/sh
+if grep DOC1_MARKER "$1" >/dev/null 2>&1
+then
+   printf "Pages:          18\nPage size:      595 x 842 pts (A4)\nKeywords:       SCTP, RSerPool\n"
+else
+   printf "Pages:          0\nPage size:         \nKeywords:       IgnoredKeywords\n"
+fi
+]=]
+      "run_with_pdfinfo.py" [=[
+import os
+import subprocess
+import sys
+
+os.chmod("bin/pdfinfo", 0o755)
+env = dict(os.environ)
+env["PATH"] = os.path.abspath("bin") + os.pathsep + env.get("PATH", "")
+sys.exit(subprocess.call(sys.argv[1:], env=env))
+]=]
+      "payloads/doc1.pdf" "%PDF-1.4\n%DOC1_MARKER\n%%EOF\n"
+      "payloads/doc2.pdf" "%PDF-1.4\n%DOC2_MARKER\n%%EOF\n"
+      "PdfMeta.bib" [=[
+@Article{ PdfExtract2025,
+   author = "Alice",
+   title = "Extract PDF Metadata",
+   journal = "Journal",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/doc1.pdf"
+}
+@Article{ PdfExistingKw2025,
+   author = "Bob",
+   title = "Keep Keywords and Clear Empty Page Size",
+   journal = "Journal",
+   year = "2025",
+   keywords = "MyOwnKeywords",
+   url.pagesize = "OldPageSize",
+   url = "file://@WORK_DIR_URL@/payloads/doc2.pdf"
+}
+]=]
+      "FailRename.bib" [=[
+@Online{ MissingSubdir/FailRename2025,
+   author = "Carol",
+   title = "Slash In Key Causes Rename Error",
+   year = "2025",
+   url = "file://@WORK_DIR_URL@/payloads/doc1.pdf"
+}
+]=]
+   COMMAND          "${PYTHON3}" "run_with_pdfinfo.py"
+                    "$<TARGET_FILE:bibtexconv>" "PdfMeta.bib"
+                    -U "--store-downloads=" -B "PdfMetaOut.bib" -n
+   COMMAND_2        "$<TARGET_FILE:bibtexconv>" "PdfMetaOut.bib"
+                    -U "--store-downloads=" -q -n
+   COMMAND_3        "${PYTHON3}" "run_with_pdfinfo.py"
+                    "$<TARGET_FILE:bibtexconv>" "FailRename.bib"
+                    -U -D "Downloads" -n
+   EXPECTED_EXIT_3  NONZERO
+   STDERR_REGEX     "FAILED to store download file Downloads/MissingSubdir/FailRename2025\\.pdf:"
+   STDERR_NOT_REGEX "Skipping URL of PdfExtract2025"
+   EXPECTED_FILES
+      "PdfMetaOut.bib"
+      "PdfExtract2025.pdf"
+      "PdfExistingKw2025.pdf"
+   FILE_REGEX_CHECKS
+      "PdfMetaOut.bib" "numpages = \"18\""
+      "PdfMetaOut.bib" "url\\.pagesize = \"595 x 842 pts \\(A4\\)\""
+      "PdfMetaOut.bib" "url\\.keywords = \"SCTP, RSerPool\""
+      "PdfMetaOut.bib" "keywords = \"MyOwnKeywords\""
+   FILE_NOT_REGEX_CHECKS
+      "PdfMetaOut.bib" "IgnoredKeywords"
+      "PdfMetaOut.bib" "OldPageSize"
+)
+
+# ====== HTTP 302 redirect and IEEExplore dynamic <frame src> extraction ====
+ADD_CLI_TEST(
+   NAME      bibtexconv-url-http-redirect-and-ieeexplore-dynamic-frame
+   LABELS    bibtexconv
+   MAKE_DIRS "Downloads"
+   WRITE_FILES
+      "with_redirect_and_ieee_proxy.py" [=[
+import http.server
+import os
+import subprocess
+import sys
+import threading
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def do_GET(self):
+        port = self.server.server_address[1]
+        if self.path == "/redirect-start":
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{port}/redirect-target.txt")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif self.path == "/redirect-target.txt":
+            body = b"Redirected plain text payload\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif self.path.startswith("http://ieeexplore.ieee.org/"):
+            html = (
+                "<html><frameset>"
+                f'<frame src="http://127.0.0.1:{port}/framed-paper.pdf">'
+                "</frameset></html>\n"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+        elif self.path == "/framed-paper.pdf":
+            pdf = b"%PDF-1.4\n%IEEE framed PDF payload\n%%EOF\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(len(pdf)))
+            self.end_headers()
+            self.wfile.write(pdf)
+        else:
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+port = server.server_address[1]
+thread = threading.Thread(target=server.serve_forever, daemon=True)
+thread.start()
+
+bib = (
+    "@Online{ RedirectEntry2025,\n"
+    '   author = "Alice",\n'
+    '   title = "HTTP 302 Redirect Test",\n'
+    '   year = "2025",\n'
+    f'   url = "http://127.0.0.1:{port}/redirect-start"\n'
+    "}\n"
+    "@Online{ IeeeFrameEntry2025,\n"
+    '   author = "Bob",\n'
+    '   title = "IEEExplore Dynamic Frame Test",\n'
+    '   year = "2025",\n'
+    '   url = "http://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=12345&isnumber=67890"\n'
+    "}\n"
+)
+with open("RedirectAndIEEE.bib", "w", encoding="utf-8") as fh:
+    fh.write(bib)
+
+env = dict(os.environ)
+env["http_proxy"] = f"http://127.0.0.1:{port}"
+env.pop("HTTP_PROXY", None)
+env.pop("all_proxy", None)
+env.pop("ALL_PROXY", None)
+env["NO_PROXY"] = "127.0.0.1,localhost"
+env["no_proxy"] = "127.0.0.1,localhost"
+
+rc = subprocess.call(sys.argv[1:], env=env)
+server.shutdown()
+sys.exit(rc)
+]=]
+   COMMAND        "${PYTHON3}" "with_redirect_and_ieee_proxy.py"
+                  "$<TARGET_FILE:bibtexconv>" "RedirectAndIEEE.bib"
+                  -U -D "Downloads" -B "RedirectAndIEEEOut.bib" -n
+   STDERR_REGEX   "\\[IEEExplore->http://127\\.0\\.0\\.1:[0-9]+/framed-paper\\.pdf\\]"
+   EXPECTED_FILES
+      "RedirectAndIEEEOut.bib"
+      "Downloads/RedirectEntry2025.txt"
+      "Downloads/IeeeFrameEntry2025.pdf"
+   FILE_REGEX_CHECKS
+      "RedirectAndIEEEOut.bib" "url\\.mime = \"text/plain\""
+      "RedirectAndIEEEOut.bib" "url\\.mime = \"application/pdf\""
+)
+
+# ====== UTF-8 bounds in ISBN/ISSN, page limits, URL spaces and loop skip ===
+ADD_CLI_TEST(
+   NAME   bibtexconv-unify-utf8-bounds-page-limits-and-loop-escape-skip
+   LABELS bibtexconv
+   WRITE_FILES
+      "write_bad_utf8.py" [=[
+with open("BadUtf8.bib", "wb") as fh:
+    fh.write(
+        b'@Misc{ BadIsbnUtf8, author = "A", title = "T", year = "2025", isbn = "0-8044-\xff-2957-X" }\n'
+        b'@Misc{ BadIssnUtf8, author = "B", title = "T", year = "2025", issn = "2070-\xc3" }\n'
+    )
+]=]
+      "BoundsValid.bib" [=[
+@Book{ Utf8IsbnIssn2025,
+   author = "Alice",
+   title = "2-Byte and 4-Byte UTF-8 Separators",
+   publisher = "Press",
+   year = "2025",
+   pages = "42--42",
+   isbn = "0·8044📘2957-X",
+   issn = "2070·1721",
+   url = "https://example.org/file with\ spaces.pdf"
+}
+@Misc{ MaxValidNumPages2025,
+   title = "Authorless Max Valid NumPages",
+   year = "2025",
+   numpages = "999998"
+}
+]=]
+      "BoundsInvalid.bib" [=[
+@Misc{ Feb29NoYear,      author = "A", title = "T", month = "feb", day = "29" }
+@Misc{ BadZeroStartPage, author = "A", title = "T", year = "2025", pages = "0--10" }
+@Misc{ BadNumPagesMax,   author = "A", title = "T", year = "2025", numpages = "999999" }
+]=]
+      "loop-skip.export" [=[
+templatenew
+template %{label}:[%a\%A/%{author-family-name}%A|NO_AUTHOR]\n
+citeAll
+export
+]=]
+   COMMAND      "${PYTHON3}" "write_bad_utf8.py"
+   COMMAND_2    "$<TARGET_FILE:bibtexconv>" "BoundsValid.bib"
+                -B "BoundsValidOut.bib" -C "LoopSkipOut.txt" -q
+   INPUT_FILE_2 "loop-skip.export"
+   COMMAND_3    "$<TARGET_FILE:bibtexconv>" "BadUtf8.bib" "BoundsInvalid.bib" -n
+   STDERR_NOT_REGEX
+      "WARNING: Entry Utf8IsbnIssn2025"
+      "WARNING: Entry Feb29NoYear has invalid"
+      "WARNING: Entry MaxValidNumPages2025 has invalid"
+   STDERR_REGEX
+      "WARNING: Entry BadIsbnUtf8 has invalid characters in \"isbn\" section"
+      "WARNING: Entry BadIssnUtf8 has invalid characters in \"issn\" section"
+      "WARNING: Entry Feb29NoYear has no \"year\" section, but \"month\" or \"day\"!"
+      "WARNING: Entry BadZeroStartPage has possibly invalid page numbers in \"pages\" section \\(pages=0--10\\)!"
+      "WARNING: Entry BadNumPagesMax has invalid number of pages in \"numpages\" section \\(numpages=999999\\)!"
+   EXPECTED_FILES "BoundsValidOut.bib" "LoopSkipOut.txt"
+   FILE_REGEX_CHECKS
+      "BoundsValidOut.bib" "pages = \"42\""
+      "BoundsValidOut.bib" "numpages = \"1\""
+      "BoundsValidOut.bib" "numpages = \"999998\""
+      "BoundsValidOut.bib" "https://example\\.org/file\\\\%20with\\\\%20spaces\\.pdf"
+      "LoopSkipOut.txt"    "Utf8IsbnIssn2025:%A/Alice"
+      "LoopSkipOut.txt"    "MaxValidNumPages2025:NO_AUTHOR"
+)
