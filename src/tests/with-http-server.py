@@ -33,9 +33,18 @@ import functools
 import getopt
 import http.server
 import os
+import socketserver
 import subprocess
 import sys
 import threading
+
+
+class LocalThreadingHTTPServer(http.server.ThreadingHTTPServer):
+   def server_bind(self) -> None:
+      socketserver.TCPServer.server_bind(self)
+      host, port = self.server_address[:2]
+      self.server_name = host
+      self.server_port = port
 
 
 class QuietHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -124,7 +133,7 @@ def main() -> int:
 
    handler = functools.partial(QuietHTTPRequestHandler, directory=serve_dir)
    try:
-      server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+      server = LocalThreadingHTTPServer(("127.0.0.1", 0), handler)
    except OSError as err:
       sys.stderr.write(f"SKIP: Cannot bind 127.0.0.1 loopback server: {err}\n")
       return 77

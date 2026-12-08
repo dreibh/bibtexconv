@@ -2437,9 +2437,18 @@ ADD_CLI_TEST(
       "with_redirect_and_ieee_proxy.py" [=[
 import http.server
 import os
+import socketserver
 import subprocess
 import sys
 import threading
+
+
+class LocalThreadingHTTPServer(http.server.ThreadingHTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -2484,7 +2493,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
 
 
-server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+server = LocalThreadingHTTPServer(("127.0.0.1", 0), Handler)
 port = server.server_address[1]
 thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
