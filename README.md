@@ -96,7 +96,7 @@ Take a look in `/usr/share/doc/bibtexconv/examples/` (or the corresponding path 
   ODT is the native format of [LibreOffice](https://www.libreoffice.org/)/[OpenOffice](https://www.openoffice.org/). However, LibreOffice/OpenOffice can also be used to convert it to Microsoft Word (DOCX) format, either via the GUI or on the command line to [MyPublications.docx](https://www.nntb.no/~dreibh/bibtexconv/MyPublications.docx):
 
   ```bash
-  soffice --convert-to docx MyPublications.odt
+  libreoffice --convert-to docx MyPublications.odt
   ```
 
 * Also take a look into the manual pages of BibTeXConv and BibTeXConv-ODT for further information and options:

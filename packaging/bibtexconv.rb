@@ -1,8 +1,8 @@
 class Bibtexconv < Formula
   desc "BibTeX Converter"
   homepage "https://www.nntb.no/~dreibh/bibtexconv/"
-  url "https://www.nntb.no/~dreibh/bibtexconv/download/bibtexconv-2.2.4.tar.xz"
-  sha256 "1fc6a8998e7f4e42f349aef5711a341742783bd8f2a7366c85b0b66e18bec4bc"
+  url "https://www.nntb.no/~dreibh/bibtexconv/download/bibtexconv-2.2.6.tar.xz"
+  sha256 "b3412c54bf0307c1188013ac0ebb464e1c335bba54973149dc64b55eab096c6e"
   license "GPL-3.0-or-later"
 
   depends_on "bison" => :build

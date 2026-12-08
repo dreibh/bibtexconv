@@ -1,6 +1,6 @@
 # Maintainer: Thomas Dreibholz <dreibh@simula.no>
 pkgname=bibtexconv
-pkgver=2.2.5
+pkgver=2.2.6
 pkgrel=1
 pkgdesc="BibTeX file converter to export entries to other custom formats"
 url="https://www.nntb.no/~dreibh/bibtexconv/"
@@ -73,5 +73,5 @@ _ietf2bibtex() {
 }
 
 sha512sums="
-4a4213d8831e030ba34c7d4e17720190ab1c37480da12ceba3c8f262b2855c51b7c94da39f8e9e78e846f8fd6b59d92e12bca8758b4ddf19efb64ab39d5949c4  bibtexconv-2.2.5.tar.xz
+d32f99f11779ab7fa62e514f2c3af1127e3b3d63e9d5c8bb07b511cca1e681d48287f02b4c3a8f13ec79681bdac32c51d4670d0ed7e15e530307dcbb07fe90ca  bibtexconv-2.2.6.tar.xz
 "
