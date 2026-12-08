@@ -1,3 +1,334 @@
+commit b7203c2bf0ef21d8c0f83525abab251d28016001
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Tue Dec 8 16:20:37 2026 +0100
+
+    Minor clean-ups.
+
+commit 020563deaa5a36b921d8c60cb831ed5f804b6535
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Tue Dec 8 12:54:23 2026 +0100
+
+    MacOS test fix.
+
+commit 04055d4e3e09e3c169be29bf50eca64dfcd4b081
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Tue Dec 8 11:09:09 2026 +0100
+
+    Improved ODT example.
+
+commit a8579cfe99d5312dba912a4f2673fa1c354dae6b
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 17:17:13 2026 +0100
+
+    Fixed format string handling issues.
+
+commit c42714556692a1cf69ba76c223208b1ab7eb4557
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 17:17:05 2026 +0100
+
+    Updated test.
+
+commit ced5e0c73fccef6c6c532fb6b1fbd7d1ad504b8c
+Merge: 5842daf 4c65298
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 17:15:49 2026 +0100
+
+    Merge branch 'master' of github.com:dreibh/bibtexconv
+
+commit 5842dafc281ab8d9cfdf1cf899bfb05ec9b5bea7
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 17:11:27 2026 +0100
+
+    Some clean-ups and test update.
+
+commit 4c65298247409ac650cf329bed314702a7a8c2fe
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 16:53:36 2026 +0100
+
+    Another RPM spec update.
+
+commit 130329ab7495cb468eef2f1f86507c117bbc8591
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 16:51:43 2026 +0100
+
+    RPM spec update.
+
+commit ff3bbf574d106f6f78fb59ee5e59a1289d6b5ba0
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 16:39:01 2026 +0100
+
+    Updated CI scripts
+
+commit 9e74922d8915e3f4ed928cc2c7a4444183fe0256
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 15:59:22 2026 +0100
+
+    Improved examples.
+
+commit 64b971538329d4e928264728cb46a9ed8640fc28
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 10:49:08 2026 +0100
+
+    Extended test coverage.
+
+commit f9f2e8edcf8f1f371faf81a950a11a4e967b9215
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Dec 7 09:46:57 2026 +0100
+
+    Added more tests.
+
+commit 3d58c1330e94535771756a50847f2f61070be193
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 22:39:41 2026 +0100
+
+    Added more tests.
+
+commit 7b701c5570f6149397fb0763fb0bec6a8f20b38b
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 22:07:32 2026 +0100
+
+    A small fix.
+
+commit 7f9ba02456fb22f18db6c7209c449e12f5c1d94f
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 21:59:11 2026 +0100
+
+    Improved tests.
+
+commit 201320c2e51eecdc9349fef83733b2918c711bca
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 20:41:59 2026 +0100
+
+    Improved tests.
+
+commit 6631a87bedcc4e255f7700a82b06f98af5919df8
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 20:41:42 2026 +0100
+
+    Bugfix: Fixed url-size-* case mismatch.
+
+commit 9d77d44984806aba4f53caed07a907c74817044d
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 19:00:50 2026 +0100
+
+    Updated test files.
+
+commit 01efda69ea38db6533a26eb5f495e689c48fb5d5
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 18:46:48 2026 +0100
+
+    Improved manpages and shell completions.
+
+commit 93c0f301bc855889df53bb322edf285ea5786ac5
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 18:11:40 2026 +0100
+
+    Some clean-ups.
+
+commit e27951557131ffb9e59a95f0f6dda95d0b0eec70
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 18:06:30 2026 +0100
+
+    Python 3.9 compatibiltiy fix.
+
+commit 88fe3bea6c5f5234290b4af68dc6d7e20cc1e4de
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 13:18:17 2026 +0100
+
+    CMakeLists.txt clean-ups.
+
+commit d3efdc56672466167c6ee156f6efc50ddbb05892
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sun Dec 6 13:00:54 2026 +0100
+
+    Some improvements and clean-ups.
+
+commit 034093ed401ee2add2b8b6238eb89f42750f5eb2
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 22:39:24 2026 +0100
+
+    Updated examples.
+
+commit 3162462ba75c25b5948c219f1385b10fecc6b2de
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 21:49:24 2026 +0100
+
+    Improved tests.
+
+commit a63a5ab22c0eb8e3519ae1de5e8fc74c34a13a28
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 17:49:09 2026 +0100
+
+    Improved examples.
+
+commit 557ec897b98334f91f163e80ea0624b8d5b0d772
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 15:41:50 2026 +0100
+
+    Improved and extended tests.
+
+commit 13b05546a7ca2870eea8a348e90eaf2dde1b002a
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 11:43:59 2026 +0100
+
+    Packaging updates.
+
+commit f2abc45c190a25936a24ee5fdb44b3bb5677a9c3
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 11:14:06 2026 +0100
+
+    Added CTest test suite.
+
+commit d6a1a8fdac1924de0cf2a17e4fce43a4e2af50cb
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 10:10:56 2026 +0100
+
+    Build script clean-ups.
+
+commit 1f3e7e185158f1b205e87fa9821da56ff7b884ac
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 10:10:01 2026 +0100
+
+    Updated workflows.
+
+commit 7ade7aab7f3487243ce496f76364b128250fe0d9
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 10:09:54 2026 +0100
+
+    Updated documentation.
+
+commit cbdadab61c47a5a614522051aa70fcef8bfdc3d9
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 09:39:29 2026 +0100
+
+    Updated build helper script.
+
+commit cbf364557418cab568301391e0fda52cded9399e
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 09:39:24 2026 +0100
+
+    Updated CI configuration
+
+commit e87fb612c4b6fef81c9bf9a6773f1b5bc42186f6
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Sat Dec 5 09:39:23 2026 +0100
+
+    Updated CI scripts
+
+commit 6615fb2a3b1629fd8ff6281763ea7a5f3c4850cc
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 23 16:24:19 2026 +0200
+
+    Versioning improvements.
+
+commit b0790cd3b92148162596e76ee6275714a53200a7
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 23 16:24:10 2026 +0200
+
+    Some clean-ups.
+
+commit d5b6e4faec7c7262b7d7bc47d8b3e3a540a369a1
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 23 14:05:15 2026 +0200
+
+    Updated CMakeLists.txt.
+
+commit 785ff5ccaf5257d8bfc70a2584e1a53a75bf1489
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 23 14:04:56 2026 +0200
+
+    Improved options handling, making it POSIX-compatible.
+
+commit d5266ed2a303d26a9a798f1ca7a987bfd2c0cf3d
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 23 12:44:48 2026 +0200
+
+    Improved manpages.
+
+commit ae29d1aa5c761b51915e04e56dd7a74a38f227a0
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Oct 12 14:55:34 2026 +0200
+
+    Updated workflows.
+
+commit ec85899a2952a94fb0508612c5323511d8916f51
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 15:01:54 2026 +0200
+
+    Debian workflow update.
+
+commit 99dfb03dad40ed692337c2d033b3895a2dd9a6bd
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 12:33:35 2026 +0200
+
+    Yet another workflow update.
+
+commit cd211defd492438e97a2cb6d016d12a1099342e7
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 12:24:03 2026 +0200
+
+    Yet another workflow update.
+
+commit 0ca5671530a1407c49f59b36e22c15277ee29412
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 12:16:19 2026 +0200
+
+    Yet another workflow update.
+
+commit 672d981d0281928ae51385b9d24fe8afb7cafa14
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 12:03:24 2026 +0200
+
+    Further workflow updates.
+
+commit 69108dd5a8510fe34709884d3cccd02f542ea595
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 11:05:59 2026 +0200
+
+    Further workflow improvements.
+
+commit d9b1911d176b607cc8fb06b96bbbb1e2b9455a98
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 09:54:51 2026 +0200
+
+    Updated documentation.
+
+commit ebbdc8f0e7726f6612e91b2de521146da94d8f37
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Thu Oct 8 09:54:41 2026 +0200
+
+    Updated workflow.
+
+commit 6e9348690c536739e0df031085688cb4c1239eec
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Oct 5 16:21:00 2026 +0200
+
+    Consistently checking for __sun case now.
+
+commit 6b469225155ad6c61ae7638a9acc8f4d96d2fa81
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Mon Oct 5 11:11:04 2026 +0200
+
+    Improved documentation.
+
+commit c610b6e3b39b0ade1170deb21227dd256f3a11ec
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 2 18:09:55 2026 +0200
+
+    Updated FreeBSD port.
+
+commit 404726d6711001ec501262460fbc014244b4a574
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 2 17:42:50 2026 +0200
+
+    Updated APKBUILD file.
+
+commit 7f00ae21750fb4a981246b443f0505be66dc461c
+Author: Thomas Dreibholz <dreibh@simula.no>
+Date:   Fri Oct 2 17:32:35 2026 +0200
+
+    New release bibtexconv-2.2.5.
+
 commit 3f406bfe4540cf50ea732f113a10619eb25c472c
 Author: Thomas Dreibholz <dreibh@simula.no>
 Date:   Fri Oct 2 17:32:26 2026 +0200

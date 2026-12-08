@@ -1,5 +1,5 @@
 Name: bibtexconv
-Version: 2.2.5
+Version: 2.2.6
 Release: 1
 Summary: BibTeX converter
 Group: Applications/Databases
@@ -107,6 +107,8 @@ references and the actual document.
 
 
 %changelog
+* Tue Dec 08 2026 Thomas Dreibholz <dreibh@simula.no> - 2.2.6-1
+- New upstream release.
 * Fri Oct 02 2026 Thomas Dreibholz <dreibh@simula.no> - 2.2.5-1
 - New upstream release.
 * Fri Jul 31 2026 Thomas Dreibholz <dreibh@simula.no> - 2.2.4-1
