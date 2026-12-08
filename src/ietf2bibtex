@@ -576,8 +576,8 @@ def usage(exitCode : int = 0) -> None:
    program : Final[str] = os.path.basename(sys.argv[0])
 
    manpage : Final[str] = f"\x1b[1m{os.path.splitext(program)[0]}\x1b[0m"
-   homepage : Final[str] = "\x1b[1m\x1b]8;;@PROJECT_HOMEPAGE_URL@\a@PROJECT_HOMEPAGE_URL@\a\x1b]8;;\a\x1b[0m"
-   repository : Final[str] = "\x1b[1m\x1b]8;;@PROJECT_SOURCE_URL@\a@PROJECT_SOURCE_URL@\a\x1b]8;;\a\x1b[0m"
+   homepage : Final[str] = "[\x1b[1m\x1b]8;;@PROJECT_HOMEPAGE_URL@\a@PROJECT_HOMEPAGE_URL@\a\x1b]8;;\a\x1b[0m]"
+   repository : Final[str] = "[\x1b[1m\x1b]8;;@PROJECT_SOURCE_URL@\a@PROJECT_SOURCE_URL@\a\x1b]8;;\a\x1b[0m]"
 
    out.write(
       f"{header}Usage:{reset}\n"
@@ -592,7 +592,7 @@ def usage(exitCode : int = 0) -> None:
       f"{cmd}{program}{reset}\n"
       f"\t{syn}[{reset}{opt}-v{reset} {syn}|{reset} {opt}--version{reset}{syn}]{reset}\n"
       f"\n"
-      f"{'For further information, see the man page for {}, read the documentation at [{}], examine the source code at [{}], or consult your favourite LLM.'.format(manpage, homepage, repository)}\n"
+      f"{'For further information, see the man page for {0}, read the documentation at {1}, examine the source code at {2}, or consult your favourite LLM.'.format(manpage, homepage, repository)}\n"
    )
    sys.exit(exitCode)
 # ------ END-OF-USAGE-BLOCK ------

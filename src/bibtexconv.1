@@ -435,7 +435,7 @@ Success, if the current entry is the last entry of a UNIT group.
 .Pp
 Finally, for handling the authors list of a publication, some special placeholders can be used:
 .Bl -tag -width indent
-.It %{begin\-author\-loop} | %a
+.It %{begin\-author\-loop} | \&%a
 Begin loop over all authors. Within the loop, the following placeholders apply to the current author in the loop.
 .It %{author\-family\-name}
 Insert the current author's family name.
@@ -451,7 +451,7 @@ Success, if the current author is not the first author.
 Success, if the current author is the last author.
 .It %{is\-not\-last\-author?}
 Success, if the current author is not the last author.
-.It %{end\-author\-loop} | %A
+.It %{end\-author\-loop} | \&%A
 End the author loop started with %{begin\-author\-loop}.
 .El
 .It Ic header Ar header_string
