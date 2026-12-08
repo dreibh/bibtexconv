@@ -48,28 +48,91 @@ sort year/D month/D day/D title/A
 # ====== Set header and trailer of each publication entry ===================
 # ----- Encode strings in XML style, e.g. <, >, &, etc.----------------------
 xmlStyle
-# ----- Non-breakable space character (2 bytes!) used by ODT ----------------
+# ----- Non-breakable space character (2 bytes!) and line-break used by ODT -
 nbsp \xc2\xa0
+linebreak <text:line-break/>
 
 
-# ------ Write the ODT header in contents.xml -------------------------------
+# ------ Write the ODT header in content.xml --------------------------------
 echo <?xml version="1.0" encoding="UTF-8"?>\n
-echo <office:document-content xmlns:css3t="http://www.w3.org/TR/css3-text/" xmlns:grddl="http://www.w3.org/2003/g/data-view#" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xforms="http://www.w3.org/2002/xforms" xmlns:dom="http://www.w3.org/2001/xml-events" xmlns:script="urn:oasis:names:tc:opendocument:xmlns:script:1.0" xmlns:form="urn:oasis:names:tc:opendocument:xmlns:form:1.0" xmlns:math="http://www.w3.org/1998/Math/MathML" xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:ooo="http://openoffice.org/2004/office" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:ooow="http://openoffice.org/2004/writer" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:drawooo="http://openoffice.org/2010/draw" xmlns:oooc="http://openoffice.org/2004/calc" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:calcext="urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" xmlns:tableooo="http://openoffice.org/2009/table" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0" xmlns:rpt="http://openoffice.org/2005/report" xmlns:formx="urn:openoffice:names:experimental:ooxml-odf-interop:xmlns:form:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0" xmlns:officeooo="http://openoffice.org/2009/office" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:field="urn:openoffice:names:experimental:ooo-ms-interop:xmlns:field:1.0">\n
+echo <office:document-content\n
+echo   xmlns:calcext="urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0"\n
+echo   xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0"\n
+echo   xmlns:css3t="http://www.w3.org/TR/css3-text/"\n
+echo   xmlns:dc="http://purl.org/dc/elements/1.1/"\n
+echo   xmlns:dom="http://www.w3.org/2001/xml-events"\n
+echo   xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0"\n
+echo   xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"\n
+echo   xmlns:drawooo="http://openoffice.org/2010/draw"\n
+echo   xmlns:field="urn:openoffice:names:experimental:ooo-ms-interop:xmlns:field:1.0"\n
+echo   xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"\n
+echo   xmlns:form="urn:oasis:names:tc:opendocument:xmlns:form:1.0"\n
+echo   xmlns:formx="urn:openoffice:names:experimental:ooxml-odf-interop:xmlns:form:1.0"\n
+echo   xmlns:grddl="http://www.w3.org/2003/g/data-view#"\n
+echo   xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"\n
+echo   xmlns:math="http://www.w3.org/1998/Math/MathML"\n
+echo   xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"\n
+echo   xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0"\n
+echo   xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2"\n
+echo   xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"\n
+echo   xmlns:officeooo="http://openoffice.org/2009/office"\n
+echo   xmlns:ooo="http://openoffice.org/2004/office"\n
+echo   xmlns:oooc="http://openoffice.org/2004/calc"\n
+echo   xmlns:ooow="http://openoffice.org/2004/writer"\n
+echo   xmlns:rpt="http://openoffice.org/2005/report"\n
+echo   xmlns:script="urn:oasis:names:tc:opendocument:xmlns:script:1.0"\n
+echo   xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"\n
+echo   xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"\n
+echo   xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"\n
+echo   xmlns:tableooo="http://openoffice.org/2009/table"\n
+echo   xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"\n
+echo   xmlns:xforms="http://www.w3.org/2002/xforms"\n
+echo   xmlns:xhtml="http://www.w3.org/1999/xhtml"\n
+echo   xmlns:xlink="http://www.w3.org/1999/xlink"\n
+echo   xmlns:xsd="http://www.w3.org/2001/XMLSchema"\n
+echo   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n
+echo <office:scripts/>\n
 echo \n
+
 echo <office:automatic-styles>\n
+echo   <style:style\n
+echo     style:name="P1"\n
+echo     style:family="paragraph"\n
+echo     style:parent-style-name="Standard">\n
+echo     <style:paragraph-properties\n
+echo       fo:margin-top="0cm"\n
+echo       fo:margin-bottom="0.25cm"\n
 
-echo   <style:style style:name="P1" style:family="paragraph" style:parent-style-name="Standard">\n
-echo     <style:paragraph-properties fo:text-align="justify" style:justify-single-word="false"/>\n
-echo   </style:style>\n
-echo   <style:style style:name="T1" style:family="text">\n
-echo     <style:text-properties fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"/>\n
-echo   </style:style>\n
-echo   <style:style style:name="T2" style:family="text">\n
-echo     <style:text-properties fo:font-style="italic" style:font-style-asian="italic" style:font-style-complex="italic"/>\n
-echo   </style:style>\n
+# Optional hanging indent for bibliography entries:
+# echo       fo:margin-left="0.75cm"\n
+# echo       fo:margin-right="0cm"\n
+# echo       fo:text-indent="-0.75cm"\n
+# echo       style:auto-text-indent="false"\n
 
+echo       fo:text-align="justify"\n
+echo       style:justify-single-word="false"\n
+echo       fo:orphans="2"\n
+echo       fo:widows="2"/>\n
+echo   </style:style>\n
+echo   <style:style\n
+echo     style:name="T1"\n
+echo     style:family="text">\n
+echo     <style:text-properties\n
+echo       fo:font-weight="bold"\n
+echo       style:font-weight-asian="bold"\n
+echo       style:font-weight-complex="bold"/>\n
+echo   </style:style>\n
+echo   <style:style\n
+echo     style:name="T2"\n
+echo     style:family="text">\n
+echo     <style:text-properties\n
+echo       fo:font-style="italic"\n
+echo       style:font-style-asian="italic"\n
+echo       style:font-style-complex="italic"/>\n
+echo   </style:style>\n
 echo </office:automatic-styles>\n
 echo \n
+
 echo <office:body>\n
 echo <office:text>\n
 echo \n
@@ -95,15 +158,15 @@ template+ <text:span text:style-name="T1">
 # Set mark with label:
 template+ \[<text:bookmark-start text:name="%{label}"/>%{anchor}<text:bookmark-end text:name="%{label}"/>\][ ]
 
+template+ [
 # Begin of author loop:
 template+ %{begin-author-loop}
-
 # Separator, for first/last/middle author:
 template+ [%{is-first-author?}|%{is-last-author?} and |; ]%{author-family-name}[, %{author-given-name}]
-
 # End of author loop:
 template+ %{end-author-loop}
 template+ :[ ]
+template+ ]
 template+ </text:span>
 
 # ***** Title ***************************************************************
@@ -115,8 +178,7 @@ template+ “[<text:a xlink:type="simple" xlink:href="%{url}">%{title}</text:a>|
 template+ [
 template+ %{url}%{is-not?}%{url.type}%{is-not?HTML} \(|
 template+ %{numpages}%{is-not?} \(|
-template+ %{content-language}%{is-not?} \(|
-template+ %{language}%{is-not?} \(
+template+ %{content-language}%{is-not?} \(
 template+ ]
 
 # ------ Download & Pages ---------------------------------------------------
@@ -128,30 +190,29 @@ template+ ]
 # Separator between download info and number of pages:
 template+ [%{url}%{is-not?}%{url.type}%{is-not?HTML}[%{numpages}%{is-not?}, ]]
 # Use plural or singular for number of pages: "n pages", or just "1 page":
-template+ [(%{numpages}%{is-not?1})%{numpages}~pages|%{numpages}~page]
+template+ [(%{numpages}%{is?1})%{numpages}~page|(%{numpages}%{is-not?})%{numpages}~pages]
 
 # ------ Language -----------------------------------------------------------
 template+ [
-template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}[%{content-language}%{is-not?}, |%{language}%{is-not?}, ]|
-template+ %{numpages}%{is-not?}[%{content-language}%{is-not?}, |%{language}%{is-not?}, ]
+template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}[%{content-language}%{is-not?}, ]|
+template+ %{numpages}%{is-not?}[%{content-language}%{is-not?}, ]
 template+ ]
 template+ [
-template+ [%{content-language}|%{language}]%{is?norsk}🇳🇴|
-template+ [%{content-language}|%{language}]%{is?german}🇩🇪|
-template+ [%{content-language}|%{language}]%{is?ngerman}🇩🇪|
-template+ [%{content-language}|%{language}]%{is?chinese}🇨🇳|
-template+ [%{content-language}|%{language}]%{is?french}🇫🇷|
-template+ [%{content-language}|%{language}]%{is?english}🇬🇧|
-template+ in %{content-language}|
-template+ in %{language}
+template+ %{content-language}%{is?norsk}🇳🇴|
+template+ %{content-language}%{is?nynorsk}🇳🇴|
+template+ %{content-language}%{is?german}🇩🇪|
+template+ %{content-language}%{is?ngerman}🇩🇪|
+template+ %{content-language}%{is?chinese}🇨🇳|
+template+ %{content-language}%{is?french}🇫🇷|
+template+ %{content-language}%{is?english}🇬🇧|
+template+ (%{content-language}%{is-not?})in %{content-language}
 template+ ]
 
 # Add closing parenthesis ")", if download info, pages, or language are set:
 template+ [
 template+ %{url}%{is-not?}%{url.type}%{is-not?HTML}\)|
 template+ %{numpages}%{is-not?}\)|
-template+ %{content-language}%{is-not?}\)|
-template+ %{language}%{is-not?}\)
+template+ %{content-language}%{is-not?}\)
 template+ ]
 
 # ***** Bibliographic data of publication ***********************************
@@ -166,7 +227,7 @@ template+ [, %{publisher}]
 template+ [, %{school}]
 template+ [, %{institution}]
 template+ [, URN~<text:a xlink:type="simple" xlink:href="https://nbn-resolving.org/%{urn}">%{urn}</text:a>]
-template+ [, DOI~<text:a xlink:type="simple" xlink:href="https://dx.doi.org/%{doi}">%{doi}</text:a>]
+template+ [, DOI~<text:a xlink:type="simple" xlink:href="https://doi.org/%{doi}">%{doi}</text:a>]
 template+ [, %{isbn}]
 template+ [, %{issn}]
 template+ [, %{address}]
@@ -180,15 +241,14 @@ template+ [ <text:span text:style-name="T1">%{custom-1}.</text:span>]
 
 # ****** End of Entry *******************************************************
 template+ </text:p>\n
-# New line:
-template+ <text:p text:style-name="P1" />\n
 
 
 # ====== Finally, export all selected publications ==========================
 export
 
 
-# ====== Generate tail for ODT contents.xml =================================
+# ====== Generate tail for ODT content.xml ==================================
+echo \n
 echo </office:text>\n
 echo </office:body>\n
 echo </office:document-content>\n
