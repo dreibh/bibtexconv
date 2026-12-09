@@ -259,7 +259,7 @@ IF (BUILD_TESTING AND (WITH_BIBTEXCONV OR WITH_BIBTEXCONV_ODT OR WITH_IETF2BIBTE
                  " * NetBSD:        sudo pkgin -y install bash\n"
                  " * OpenBSD:       sudo pkg_add bash\n"
                  " * Solaris:       sudo pkg install shell/bash\n"
-                 " * Apple:         (should be installed by default)")
+                 " * Apple:         brew install bash")
       ENDIF()
 
       # ====== xmllint ======================================================
@@ -349,7 +349,7 @@ IF (BUILD_TESTING AND (WITH_BIBTEXCONV OR WITH_BIBTEXCONV_ODT OR WITH_IETF2BIBTE
                  " * FreeBSD:       sudo pkg install -y poppler-utils\n"
                  " * NetBSD:        sudo pkgin -y install poppler-utils\n"
                  " * OpenBSD:       sudo pkg_add poppler-utils\n"
-                 " * Solaris:       sudo pkg install desktop/pdf-viewer/poppler\n"
+                 " * Solaris:       sudo pkg install library/libpoppler\n"
                  " * Apple:         brew install poppler")
       ENDIF()
    ENDIF()
