@@ -28,9 +28,9 @@
 .\" Contact: thomas.dreibholz@gmail.com
 .\"
 .\" ###### Setup ############################################################
-.Dd December 6, 2026
+.Dd December 9, 2026
 .Dt bibtexconv-odt 1
-.Os bibtexconv-odt
+.Os bibtexconv
 .\" ###### Name #############################################################
 .Sh NAME
 .Nm bibtexconv-odt
@@ -39,6 +39,10 @@
 .Sh SYNOPSIS
 .Nm bibtexconv-odt
 .Ar Template_ODT Output_ODT BibTeX_File Export_Script
+.Nm bibtexconv-odt
+.Op Fl h | Fl \-help
+.Nm bibtexconv-odt
+.Op Fl v | Fl \-version
 .\" ###### Description ######################################################
 .Sh DESCRIPTION
 .Nm bibtexconv-odt
@@ -49,8 +53,8 @@ to generate an OpenDocument Text (ODT)
 file, which is then joined with an existing template ODT file into an output
 ODT file.
 .\" ###### Arguments ########################################################
-.Sh ARGUMENTS
-The following arguments have to be provided:
+.Sh OPTIONS
+The following arguments may be provided:
 .Bl -tag -width indent
 .It Ar Template_ODT
 The template ODT file.
@@ -62,6 +66,10 @@ The input BibTeX file for
 .It Ar Export_Script
 The input export script for
 .Xr bibtexconv 1 .
+.It Fl h | Fl \-help
+Prints command\-line parameters.
+.It Fl v | Fl \-version
+Prints program version.
 .El
 .\" ###### Exit status ######################################################
 .Sh EXIT STATUS

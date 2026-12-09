@@ -43,17 +43,45 @@ _bibtexconv_odt()
    else
       # Manual initialization for older bash completion versions:
       COMPREPLY=()
-      # shellcheck disable=SC2034
       cur="${COMP_WORDS[COMP_CWORD]}"
       # shellcheck disable=SC2034
       prev="${COMP_WORDS[COMP_CWORD-1]}"
-      # shellcheck disable=SC2034
       words=( "${COMP_WORDS[@]}" )
       cword="${COMP_CWORD}"
    fi
 
+   # ====== Scan preceding words ============================================
+   local endOfOptions=0
+   local positional=1
+   local i
+   for (( i = 1; i < cword; i++ )) ; do
+      if [ "${endOfOptions}" -eq 0 ] ; then
+         case "${words[i]}" in
+            --)
+               endOfOptions=1
+               continue
+               ;;
+            -h | --help | -help | -v | --version | -version)
+               COMPREPLY=()
+               return 0
+               ;;
+            -*)
+               continue
+               ;;
+         esac
+      fi
+      positional=$(( positional + 1 ))
+   done
+
+   # ====== Options =========================================================
+   if [[ "${endOfOptions}" -eq 0 && "${cur}" == -* ]] ; then
+      # shellcheck disable=SC2207
+      COMPREPLY=( $(compgen -W '-h --help -v --version' -- "${cur}" || true) )
+      return 0
+   fi
+
    # ====== Positional arguments ============================================
-   case "${cword}" in
+   case "${positional}" in
       1 | 2)
          # Template_ODT and Output_ODT file names:
          _filedir '@(odt)'

@@ -1,4 +1,4 @@
-#!/bin/sh -eu
+#!/usr/bin/env bash
 # ==========================================================================
 #                ____  _ _   _____   __  ______
 #                | __ )(_) |_|_   _|__\ \/ / ___|___  _ ____   __
@@ -28,10 +28,101 @@
 #
 # Contact: thomas.dreibholz@gmail.com
 
+# Bash options:
+set -euo pipefail
+
+
+# ###### Version ############################################################
+version () {
+   echo "bibtexconv-odt @PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@"
+   exit 0
+}
+
+
+# ------ BEGIN-OF-USAGE-BLOCK ------
+# ###### Usage ##############################################################
+usage () {
+   local program="$1"
+   local exitCode="$2"
+   local header=$'\x1b[4m'
+   local cmd=$'\x1b[1m'
+   local opt=$'\x1b[1m'
+   local arg=$'\x1b[4m'
+   local syn=$'\x1b[1m'
+   local reset=$'\x1b[0m'
+   local progname="${program##*/}"
+   local manpage="${cmd}${progname%.*}${reset}"
+   local homepage=$'[\x1b[1m\x1b]8;;@PROJECT_HOMEPAGE_URL@\a@PROJECT_HOMEPAGE_URL@\a\x1b]8;;\a\x1b[0m]'
+   local repository=$'[\x1b[1m\x1b]8;;@PROJECT_SOURCE_URL@\a@PROJECT_SOURCE_URL@\a\x1b]8;;\a\x1b[0m]'
+   cat >&2 <<EOF
+${header}Usage:${reset}
+${cmd}${program}${reset} ${arg}Template_ODT${reset} ${arg}Output_ODT${reset} ${arg}BibTeX_File${reset} ${arg}Export_Script${reset}
+${cmd}${program}${reset}
+	${syn}[${reset}${opt}-h${reset} ${syn}|${reset} ${opt}--help${reset}${syn}]${reset}
+${cmd}${program}${reset}
+	${syn}[${reset}${opt}-v${reset} ${syn}|${reset} ${opt}--version${reset}${syn}]${reset}
+
+EOF
+   printf >&2 "For further information, see the man page for %s, read the documentation at %s, examine the source code at %s, or consult your favourite LLM.\n" \
+      "${manpage}" "${homepage}" "${repository}"
+   exit "${exitCode}"
+}
+# ------ END-OF-USAGE-BLOCK ------
+
+
+
+# ###### Main program #######################################################
+
 # ====== Handle arguments ===================================================
-if [ $# -ne 4 ] ; then
-   echo >&2 "Usage: $0 Template_ODT Output_ODT BibTeX_File Export_Script"
+UNAME="$(uname)"
+case "${UNAME}" in
+   FreeBSD)
+      GETOPT="$(PATH="/usr/local/bin:${PATH}" command -v getopt || true)"
+      ;;
+   NetBSD)
+      GETOPT="$(PATH="/usr/pkg/bin:${PATH}" command -v getopt || true)"
+      ;;
+   OpenBSD)
+      GETOPT="$(command -v gnugetopt || true)"
+      ;;
+   SunOS)
+      GETOPT="$(PATH="/usr/gnu/bin:${PATH}" command -v getopt || true)"
+      ;;
+   Darwin)
+      GETOPT="$(env PATH="/opt/homebrew/opt/gnu-getopt/bin:/usr/local/opt/gnu-getopt/bin:${PATH}" command -v getopt || true)"
+      ;;
+   *)
+      GETOPT="$(command -v getopt || true)"
+      ;;
+esac
+if [ -z "${GETOPT}" ] || "${GETOPT}" -T >/dev/null 2>&1 || [[ $? -ne 4 ]]; then
+   echo >&2 "ERROR: Enhanced/GNU getopt is required!"
    exit 1
+fi
+
+if ! options="$("${GETOPT}" -o hv --long help,version -a -- "$@")"; then
+   usage "$0" 1
+fi
+
+eval set -- "${options}"
+while [ $# -gt 0 ] ; do
+   case "$1" in
+      -h | --help)
+         usage "$0" 0
+         ;;
+      -v | --version)
+         version
+         ;;
+      --)
+         shift
+         break
+         ;;
+   esac
+   shift
+done
+
+if [ $# -ne 4 ] ; then
+   usage "$0" 1
 fi
 TEMPLATE_ODT="$1"
 OUTPUT_ODT="$2"
@@ -40,16 +131,16 @@ EXPORT_SCRIPT="$4"
 
 # ====== Prepare temporary directory ========================================
 TEMP_DIRECTORY="$(mktemp -d -t bibtexconv-odt.XXXXXXXXXX)"
-trap 'rm -rf -- "$TEMP_DIRECTORY"' EXIT INT TERM HUP
+trap 'rm -rf -- "${TEMP_DIRECTORY}"' EXIT INT TERM HUP
 
 # ====== Generate content.xml for ODT file ==================================
-bibtexconv --quiet -- "$BIBTEX_FILE" <"$EXPORT_SCRIPT" >"$TEMP_DIRECTORY/content.xml"
+bibtexconv --quiet -- "${BIBTEX_FILE}" <"${EXPORT_SCRIPT}" >"${TEMP_DIRECTORY}/content.xml"
 
 # ====== Generate new ODT from template ODT with generated content.xml ======
-cp -- "$TEMPLATE_ODT" "$TEMP_DIRECTORY/template.odt"
-chmod u+w "$TEMP_DIRECTORY/template.odt"
+cp -- "${TEMPLATE_ODT}" "${TEMP_DIRECTORY}/template.odt"
+chmod u+w "${TEMP_DIRECTORY}/template.odt"
 (
-  cd "$TEMP_DIRECTORY"
-  zip -q template.odt --out output.odt -r content.xml content.xml
+   cd "${TEMP_DIRECTORY}"
+   zip -q template.odt --out output.odt -r content.xml content.xml
 )
-cp -- "$TEMP_DIRECTORY/output.odt" "$OUTPUT_ODT"
+cp -- "${TEMP_DIRECTORY}/output.odt" "${OUTPUT_ODT}"
