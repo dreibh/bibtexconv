@@ -27,6 +27,53 @@
 #
 # Contact: thomas.dreibholz@gmail.com
 
+SET(BIBTEXCONV_ODT_USAGE_REGEX
+    "Usage:[^\r\n]*([\r\n]+[^\r\n]*)?([\r\n]+[^\r\n]*)?Template_ODT[^\r\n]*Output_ODT[^\r\n]*BibTeX_File[^\r\n]*Export_Script")
+
+
+# ====== CLI --help and -h ==================================================
+ADD_CLI_TEST(
+   NAME             bibtexconv-odt-help
+   LABELS           bibtexconv-odt
+   COMMAND          "${TEST_BIN_DIR}/bibtexconv-odt" --help
+   STDOUT_NOT_REGEX "."
+   STDERR_REGEX     "${BIBTEXCONV_ODT_USAGE_REGEX}"
+)
+
+ADD_CLI_TEST(
+   NAME             bibtexconv-odt-help-short
+   LABELS           bibtexconv-odt
+   COMMAND          "${TEST_BIN_DIR}/bibtexconv-odt" -h
+   STDOUT_NOT_REGEX "."
+   STDERR_REGEX     "${BIBTEXCONV_ODT_USAGE_REGEX}"
+)
+
+# ====== CLI --version and -v ===============================================
+ADD_CLI_TEST(
+   NAME         bibtexconv-odt-version
+   LABELS       bibtexconv-odt
+   COMMAND      "${TEST_BIN_DIR}/bibtexconv-odt" --version
+   STDOUT_REGEX "^bibtexconv-odt [0-9]+\\.[0-9]+\\.[0-9]+"
+)
+
+ADD_CLI_TEST(
+   NAME         bibtexconv-odt-version-short
+   LABELS       bibtexconv-odt
+   COMMAND      "${TEST_BIN_DIR}/bibtexconv-odt" -v
+   STDOUT_REGEX "^bibtexconv-odt [0-9]+\\.[0-9]+\\.[0-9]+"
+)
+
+# ====== Invalid CLI options ================================================
+ADD_CLI_TEST(
+   NAME             bibtexconv-odt-invalid-option
+   LABELS           bibtexconv-odt
+   COMMAND          "${TEST_BIN_DIR}/bibtexconv-odt" --invalid-option
+   EXPECTED_EXIT    NONZERO
+   COMMAND_2        "${TEST_BIN_DIR}/bibtexconv-odt" -x
+   EXPECTED_EXIT_2  NONZERO
+   STDOUT_NOT_REGEX "."
+   STDERR_REGEX     "${BIBTEXCONV_ODT_USAGE_REGEX}"
+)
 
 # ====== Missing CLI arguments (0 arguments) ================================
 ADD_CLI_TEST(
@@ -34,21 +81,19 @@ ADD_CLI_TEST(
    LABELS        bibtexconv-odt
    COMMAND       "${TEST_BIN_DIR}/bibtexconv-odt"
    EXPECTED_EXIT NONZERO
-   STDERR_REGEX  "Usage:.*Template_ODT Output_ODT BibTeX_File Export_Script"
+   STDERR_REGEX  "${BIBTEXCONV_ODT_USAGE_REGEX}"
 )
 
-# ====== CLI --help, 1-argument and 2-argument usage errors =================
+# ====== 1-argument and 2-argument usage errors =============================
 ADD_CLI_TEST(
-   NAME             bibtexconv-odt-help-and-one-or-two-args
+   NAME             bibtexconv-odt-one-or-two-args
    LABELS           bibtexconv-odt
-   COMMAND          "${TEST_BIN_DIR}/bibtexconv-odt" --help
+   COMMAND          "${TEST_BIN_DIR}/bibtexconv-odt" "${EXAMPLES_DIR}/ODT-Template.odt"
    EXPECTED_EXIT    NONZERO
-   COMMAND_2        "${TEST_BIN_DIR}/bibtexconv-odt" "${EXAMPLES_DIR}/ODT-Template.odt"
+   COMMAND_2        "${TEST_BIN_DIR}/bibtexconv-odt" "${EXAMPLES_DIR}/ODT-Template.odt" "Output.odt"
    EXPECTED_EXIT_2  NONZERO
-   COMMAND_3        "${TEST_BIN_DIR}/bibtexconv-odt" "${EXAMPLES_DIR}/ODT-Template.odt" "Output.odt"
-   EXPECTED_EXIT_3  NONZERO
    STDOUT_NOT_REGEX "."
-   STDERR_REGEX     "Usage:.*Template_ODT Output_ODT BibTeX_File Export_Script"
+   STDERR_REGEX     "${BIBTEXCONV_ODT_USAGE_REGEX}"
    FORBIDDEN_FILES  "Output.odt"
 )
 
@@ -394,6 +439,7 @@ ADD_CLI_TEST(
    WRITE_FILES
       "-wrapper's.export" "include odt-example.export\n"
    COMMAND        "${TEST_BIN_DIR}/bibtexconv-odt"
+                  "--"
                   "-Template's.odt"
                   "-Output's.odt"
                   "-Refs'2025.bib"
