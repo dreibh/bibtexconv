@@ -45,7 +45,6 @@ SET(PROJECT_SOURCE_URL "https://github.com/dreibh/bibtexconv")
 
 INCLUDE(CheckCCompilerFlag)
 INCLUDE(CheckCSourceCompiles)
-INCLUDE(CheckSymbolExists)
 INCLUDE(CheckCSourceRuns)
 INCLUDE(CheckIncludeFile)
 INCLUDE(CheckStructHasMember)
@@ -140,13 +139,13 @@ IF (NOT BISON_FOUND)
    MESSAGE(FATAL_ERROR "Cannot find Bison >= 3.0! Try:\n"
            " * Ubuntu/Debian: sudo apt install -y bison\n"
            " * Fedora:        sudo dnf install -y bison\n"
-           " * SuSE:          sudo zypper install -y bison\n"
+           " * OpenSUSE:      sudo zypper install -y bison\n"
            " * Alpine:        sudo apk add bison\n"
            " * FreeBSD:       sudo pkg install -y bison\n"
            " * NetBSD:        sudo pkgin -y install bison\n"
            " * OpenBSD:       sudo pkg_add bison\n"
            " * Solaris:       sudo pkg install bison\n"
-           " * Apple:         brew install -y bison")
+           " * Apple:         brew install bison")
 ENDIF()
 
 FIND_PACKAGE(FLEX)
@@ -154,7 +153,7 @@ IF (NOT FLEX_FOUND)
    MESSAGE(FATAL_ERROR "Cannot find Flex! Try:\n"
            " * Ubuntu/Debian: sudo apt install -y flex\n"
            " * Fedora:        sudo dnf install -y flex\n"
-           " * SuSE:          sudo zypper install -y flex\n"
+           " * OpenSUSE:      sudo zypper install -y flex\n"
            " * Alpine:        sudo apk add flex\n"
            " * FreeBSD:       sudo pkg install -y flex\n"
            " * NetBSD:        sudo pkgin -y install flex\n"
@@ -173,7 +172,7 @@ ELSE()
    MESSAGE(FATAL_ERROR "Cannot find cURL! Try:\n"
            " * Ubuntu/Debian: sudo apt install -y libcurl4-openssl-dev\n"
            " * Fedora:        sudo dnf install -y libcurl-devel\n"
-           " * SuSE:          sudo zypper install -y libcurl-devel\n"
+           " * OpenSUSE:      sudo zypper install -y libcurl-devel\n"
            " * Alpine:        sudo apk add curl-dev\n"
            " * FreeBSD:       sudo pkg install -y curl\n"
            " * NetBSD:        sudo pkgin -y install curl\n"
@@ -198,7 +197,7 @@ ELSE()
    MESSAGE(FATAL_ERROR "Cannot find OpenSSL! Try:\n"
            " * Ubuntu/Debian: sudo apt install -y libssl-dev\n"
            " * Fedora:        sudo dnf install -y openssl-devel\n"
-           " * SuSE:          sudo zypper install -y libopenssl-devel\n"
+           " * OpenSUSE:      sudo zypper install -y libopenssl-devel\n"
            " * Alpine:        sudo apk add openssl-dev\n"
            " * FreeBSD:       sudo pkg install -y openssl\n"
            " * NetBSD:        sudo pkgin -y install openssl\n"
@@ -213,13 +212,37 @@ ENDIF()
 #############################################################################
 
 IF (BUILD_TESTING)
+   SET(TOOL_SEARCH_PATHS /bin /usr/bin /usr/local/bin /usr/pkg/bin /opt/homebrew/bin)
+
    # ====== xmllint =========================================================
-   FIND_PROGRAM(XMLLINT xmllint)
-   IF (NOT XMLLINT)
+   FIND_PROGRAM(XMLLINT xmllint PATHS ${TOOL_SEARCH_PATHS})
+   IF (XMLLINT)
+      EXECUTE_PROCESS(COMMAND "${XMLLINT}" --version
+                      INPUT_FILE /dev/null
+                      OUTPUT_VARIABLE XMLLINT_OUTPUT
+                      ERROR_VARIABLE XMLLINT_OUTPUT
+                      TIMEOUT 5
+                      OUTPUT_STRIP_TRAILING_WHITESPACE)
+      SET(XMLLINT_VERSION "")
+      IF (XMLLINT_OUTPUT MATCHES "libxml version ([0-9]+)([0-9][0-9])([0-9][0-9])")
+         SET(XMLLINT_MAJOR "${CMAKE_MATCH_1}")
+         SET(XMLLINT_MINOR "${CMAKE_MATCH_2}")
+         SET(XMLLINT_PATCH "${CMAKE_MATCH_3}")
+         STRING(REGEX REPLACE "^0([0-9])" "\\1" XMLLINT_MINOR "${XMLLINT_MINOR}")
+         STRING(REGEX REPLACE "^0([0-9])" "\\1" XMLLINT_PATCH "${XMLLINT_PATCH}")
+         SET(XMLLINT_VERSION "${XMLLINT_MAJOR}.${XMLLINT_MINOR}.${XMLLINT_PATCH}")
+      ELSE()
+         STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+|[0-9]+)" XMLLINT_VERSION "${XMLLINT_OUTPUT}")
+      ENDIF()
+      IF (NOT XMLLINT_VERSION)
+         SET(XMLLINT_VERSION "unknown")
+      ENDIF()
+      MESSAGE(STATUS "xmllint found: ${XMLLINT} (version ${XMLLINT_VERSION})")
+   ELSE()
       MESSAGE(FATAL_ERROR "Cannot find xmllint! Try:\n"
               " * Ubuntu/Debian: sudo apt install -y libxml2-utils\n"
               " * Fedora:        sudo dnf install -y libxml2\n"
-              " * SuSE:          sudo zypper install -y libxml2-tools\n"
+              " * OpenSUSE:      sudo zypper install -y libxml2-tools\n"
               " * Alpine:        sudo apk add libxml2-utils\n"
               " * FreeBSD:       sudo pkg install -y libxml2\n"
               " * NetBSD:        sudo pkgin -y install libxml2\n"
@@ -228,13 +251,30 @@ IF (BUILD_TESTING)
               " * Apple:         brew install libxml2")
    ENDIF()
 
-   # ====== zip (required by bibtexconv-odt) ================================
-   FIND_PROGRAM(ZIP zip)
-   IF (NOT ZIP)
-      MESSAGE(FATAL_ERROR "Cannot find zip! Try:\n"
+   # ====== ZIP (required by bibtexconv-odt) ================================
+   FIND_PROGRAM(ZIP zip PATHS ${TOOL_SEARCH_PATHS})
+   IF (ZIP)
+      EXECUTE_PROCESS(COMMAND "${ZIP}" --version
+                      INPUT_FILE /dev/null
+                      OUTPUT_VARIABLE ZIP_OUTPUT
+                      ERROR_VARIABLE ZIP_OUTPUT
+                      TIMEOUT 5
+                      OUTPUT_STRIP_TRAILING_WHITESPACE)
+      SET(ZIP_VERSION "")
+      IF (ZIP_OUTPUT MATCHES "Zip ([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)")
+         SET(ZIP_VERSION "${CMAKE_MATCH_1}")
+      ELSE()
+         STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)" ZIP_VERSION "${ZIP_OUTPUT}")
+      ENDIF()
+      IF (NOT ZIP_VERSION)
+         SET(ZIP_VERSION "unknown")
+      ENDIF()
+      MESSAGE(STATUS "ZIP found: ${ZIP} (version ${ZIP_VERSION})")
+   ELSE()
+      MESSAGE(FATAL_ERROR "Cannot find ZIP! Try:\n"
               " * Ubuntu/Debian: sudo apt install -y zip\n"
               " * Fedora:        sudo dnf install -y zip\n"
-              " * SuSE:          sudo zypper install -y zip\n"
+              " * OpenSUSE:      sudo zypper install -y zip\n"
               " * Alpine:        sudo apk add zip\n"
               " * FreeBSD:       sudo pkg install -y zip\n"
               " * NetBSD:        sudo pkgin -y install zip\n"
@@ -244,18 +284,84 @@ IF (BUILD_TESTING)
    ENDIF()
 
    # ====== Python 3 (required by ietf2bibtex) ==============================
-   FIND_PROGRAM(PYTHON3 python3)
-   IF (NOT PYTHON3)
-      MESSAGE(FATAL_ERROR "Cannot find python3! Try:\n"
+   FIND_PROGRAM(PYTHON3 python3 PATHS ${TOOL_SEARCH_PATHS})
+   IF (PYTHON3)
+      EXECUTE_PROCESS(COMMAND "${PYTHON3}" --version
+                      INPUT_FILE /dev/null
+                      OUTPUT_VARIABLE PYTHON3_OUTPUT
+                      ERROR_VARIABLE PYTHON3_OUTPUT
+                      TIMEOUT 5
+                      OUTPUT_STRIP_TRAILING_WHITESPACE)
+      STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)" PYTHON3_VERSION "${PYTHON3_OUTPUT}")
+      IF (NOT PYTHON3_VERSION)
+         SET(PYTHON3_VERSION "unknown")
+      ENDIF()
+      MESSAGE(STATUS "Python found: ${PYTHON3} (version ${PYTHON3_VERSION})")
+   ELSE()
+      MESSAGE(FATAL_ERROR "Cannot find Python! Try:\n"
               " * Ubuntu/Debian: sudo apt install -y python3\n"
               " * Fedora:        sudo dnf install -y python3\n"
-              " * SuSE:          sudo zypper install -y python3\n"
+              " * OpenSUSE:      sudo zypper install -y python3\n"
               " * Alpine:        sudo apk add python3\n"
               " * FreeBSD:       sudo pkg install -y python3\n"
               " * NetBSD:        sudo pkgin -y install python312\n"
               " * OpenBSD:       sudo pkg_add python3\n"
               " * Solaris:       sudo pkg install runtime/python-39\n"
               " * Apple:         brew install python")
+   ENDIF()
+
+   # ====== File (required for URL MIME-type checks) ========================
+   FIND_PROGRAM(FILE file PATHS ${TOOL_SEARCH_PATHS})
+   IF (FILE)
+      EXECUTE_PROCESS(COMMAND "${FILE}" --version
+                      INPUT_FILE /dev/null
+                      OUTPUT_VARIABLE FILE_OUTPUT
+                      ERROR_VARIABLE FILE_OUTPUT
+                      TIMEOUT 5
+                      OUTPUT_STRIP_TRAILING_WHITESPACE)
+      STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)" FILE_VERSION "${FILE_OUTPUT}")
+      IF (NOT FILE_VERSION)
+         SET(FILE_VERSION "unknown")
+      ENDIF()
+      MESSAGE(STATUS "File found: ${FILE} (version ${FILE_VERSION})")
+   ELSE()
+      MESSAGE(FATAL_ERROR "Cannot find File! Try:\n"
+              " * Ubuntu/Debian: sudo apt install -y file\n"
+              " * Fedora:        sudo dnf install -y file\n"
+              " * OpenSUSE:      sudo zypper install -y file\n"
+              " * Alpine:        sudo apk add file\n"
+              " * FreeBSD:       sudo pkg install -y file\n"
+              " * NetBSD:        sudo pkgin -y install file\n"
+              " * OpenBSD:       (should be installed by default)\n"
+              " * Solaris:       (should be installed by default)\n"
+              " * Apple:         brew install file-formula")
+   ENDIF()
+
+   # ====== PDFInfo (required for PDF URL metadata checks) ==================
+   FIND_PROGRAM(PDFINFO pdfinfo PATHS ${TOOL_SEARCH_PATHS})
+   IF (PDFINFO)
+      EXECUTE_PROCESS(COMMAND "${PDFINFO}" -v
+                      INPUT_FILE /dev/null
+                      OUTPUT_VARIABLE PDFINFO_OUTPUT
+                      ERROR_VARIABLE PDFINFO_OUTPUT
+                      TIMEOUT 5
+                      OUTPUT_STRIP_TRAILING_WHITESPACE)
+      STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)" PDFINFO_VERSION "${PDFINFO_OUTPUT}")
+      IF (NOT PDFINFO_VERSION)
+         SET(PDFINFO_VERSION "unknown")
+      ENDIF()
+      MESSAGE(STATUS "PDFInfo found: ${PDFINFO} (version ${PDFINFO_VERSION})")
+   ELSE()
+      MESSAGE(FATAL_ERROR "Cannot find PDFInfo! Try:\n"
+              " * Ubuntu/Debian: sudo apt install -y poppler-utils\n"
+              " * Fedora:        sudo dnf install -y poppler-utils\n"
+              " * OpenSUSE:      sudo zypper install -y poppler-tools\n"
+              " * Alpine:        sudo apk add poppler-utils\n"
+              " * FreeBSD:       sudo pkg install -y poppler-utils\n"
+              " * NetBSD:        sudo pkgin -y install poppler-utils\n"
+              " * OpenBSD:       sudo pkg_add poppler-utils\n"
+              " * Solaris:       sudo pkg install desktop/pdf-viewer/poppler\n"
+              " * Apple:         brew install poppler")
    ENDIF()
 ENDIF()
 
