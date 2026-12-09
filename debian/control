@@ -26,19 +26,23 @@ Depends: file,
          ${shlibs:Depends}
 Recommends: ietf2bibtex
 Description: BibTeX Converter
- BibTeXConv is a BibTeX file converter which allows one to export
- BibTeX entries to other formats, including customly defined
- text output. Furthermore, it provides the possibility to
- check URLs (including MD5, size and MIME type computations)
- and to verify ISBN and ISSN numbers.
+ BibTeXConv is a BibTeX file converter that exports BibTeX entries to
+ other formats, including IETF XML references and custom template-based
+ text output (such as XHTML, Markdown, YAML, OpenDocument Text XML, or
+ plain text). Furthermore, it can check URLs (computing size, MIME type,
+ MD5 checksum, and PDF metadata) and verify ISBN and ISSN checksums.
+ .
+ This package also includes bibtexconv-odt for exporting BibTeX entries
+ directly to an OpenDocument Text (.odt) file using an ODT template
+ document.
 
 Package: ietf2bibtex
 Architecture: all
-Depends: bibtexconv (>= ${source:Version}),
-         python3 (>= 3.9),
+Depends: python3 (>= 3.9),
          python3-urllib3,
          ${misc:Depends}
-Description: Create BibTeX entry for IETF document (RFC or Internet Draft)
- ietf2bibtex creates a BibTeX entry for an IETF document (i.e. RFC or Internet
- Draft). The necessary information is automatically obtained from online XML
- references and the actual document.
+Recommends: bibtexconv (>= ${source:Version})
+Description: Create BibTeX entries for IETF documents (RFCs and Internet-Drafts)
+ ietf2bibtex creates BibTeX entries for IETF documents (RFCs and
+ Internet-Drafts). The necessary metadata is automatically obtained from
+ online XML references and the actual documents.
