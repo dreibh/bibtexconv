@@ -12,7 +12,8 @@ LICENSE_FILE=	${WRKSRC}/COPYING
 
 USES=		cmake:testing shebangfix tar:xz
 
-SHEBANG_FILES=	src/get-author-url \
+SHEBANG_FILES=	src/bibtexconv-odt \
+		src/get-author-url \
 		src/ietf2bibtex
 
 CMAKE_ARGS=		-DCMAKE_INSTALL_DOCDIR=${EXAMPLESDIR}
@@ -25,8 +26,8 @@ OPTIONS_MULTI_MODULES=	BIBTEXCONV BIBTEXCONV_ODT IETF2BIBTEX
 OPTIONS_SUB=		yes
 
 BIBTEXCONV_DESC=	Build BibTeXConv
-BIBTEXCONV_ODT_DESC=	Include bibtexconv-odt tool
-IETF2BIBTEX_DESC=	Include ietf2bibtex tool
+BIBTEXCONV_ODT_DESC=	Include BibTeXConv-ODT tool
+IETF2BIBTEX_DESC=	Include IETF2BibTeX tool
 
 BIBTEXCONV_LIB_DEPENDS=		libcurl.so:ftp/curl
 BIBTEXCONV_RUN_DEPENDS=		pdfinfo:graphics/poppler-utils
@@ -36,7 +37,9 @@ BIBTEXCONV_USES=		bison ssl
 BIBTEXCONV_CMAKE_BOOL=		WITH_BIBTEXCONV
 
 BIBTEXCONV_ODT_IMPLIES=		BIBTEXCONV
-BIBTEXCONV_ODT_RUN_DEPENDS=	zip:archivers/zip
+BIBTEXCONV_ODT_RUN_DEPENDS=	bash:shells/bash \
+				getopt>=0:misc/getopt \
+				zip:archivers/zip
 BIBTEXCONV_ODT_CMAKE_BOOL=	WITH_BIBTEXCONV_ODT
 
 EXAMPLES_CMAKE_BOOL=		WITH_EXAMPLES

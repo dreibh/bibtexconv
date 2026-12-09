@@ -132,8 +132,8 @@ ENDIF()
 #############################################################################
 
 OPTION(WITH_BIBTEXCONV     "Build BibTeXConv"            ON)
-OPTION(WITH_BIBTEXCONV_ODT "Include bibtexconv-odt tool" ON)
-OPTION(WITH_IETF2BIBTEX    "Include ietf2bibtex tool"    ON)
+OPTION(WITH_BIBTEXCONV_ODT "Include BibTeXConv-ODT tool" ON)
+OPTION(WITH_IETF2BIBTEX    "Include IETF2BibTeX tool"    ON)
 OPTION(WITH_EXAMPLES       "Include examples"            ON)
 
 IF (WITH_BIBTEXCONV_ODT)
@@ -235,6 +235,33 @@ IF (BUILD_TESTING AND (WITH_BIBTEXCONV OR WITH_BIBTEXCONV_ODT OR WITH_IETF2BIBTE
    SET(TOOL_SEARCH_PATHS /bin /usr/bin /usr/local/bin /usr/pkg/bin /opt/homebrew/bin)
 
    IF (WITH_BIBTEXCONV)
+      # ====== Bash (required by bibtexconv-odt and example tests) ==========
+      FIND_PROGRAM(BASH bash PATHS ${TOOL_SEARCH_PATHS})
+      IF (BASH)
+         EXECUTE_PROCESS(COMMAND "${BASH}" --version
+                         INPUT_FILE /dev/null
+                         OUTPUT_VARIABLE BASH_OUTPUT
+                         ERROR_VARIABLE BASH_OUTPUT
+                         TIMEOUT 5
+                         OUTPUT_STRIP_TRAILING_WHITESPACE)
+         STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)" BASH_VERSION "${BASH_OUTPUT}")
+         IF (NOT BASH_VERSION)
+            SET(BASH_VERSION "unknown")
+         ENDIF()
+         MESSAGE(STATUS "Bash found: ${BASH} (version ${BASH_VERSION})")
+      ELSE()
+         MESSAGE(FATAL_ERROR "Cannot find Bash! Try:\n"
+                 " * Ubuntu/Debian: sudo apt install -y bash\n"
+                 " * Fedora:        sudo dnf install -y bash\n"
+                 " * OpenSUSE:      sudo zypper install -y bash\n"
+                 " * Alpine:        sudo apk add bash\n"
+                 " * FreeBSD:       sudo pkg install -y bash\n"
+                 " * NetBSD:        sudo pkgin -y install bash\n"
+                 " * OpenBSD:       sudo pkg_add bash\n"
+                 " * Solaris:       sudo pkg install shell/bash\n"
+                 " * Apple:         (should be installed by default)")
+      ENDIF()
+
       # ====== xmllint ======================================================
       FIND_PROGRAM(XMLLINT xmllint PATHS ${TOOL_SEARCH_PATHS})
       IF (XMLLINT)
@@ -327,8 +354,75 @@ IF (BUILD_TESTING AND (WITH_BIBTEXCONV OR WITH_BIBTEXCONV_ODT OR WITH_IETF2BIBTE
       ENDIF()
    ENDIF()
 
-   # ====== ZIP (required by bibtexconv-odt) ================================
    IF (WITH_BIBTEXCONV_ODT)
+      # ====== Enhanced/GNU getopt (required by bibtexconv-odt) =============
+      SET(GETOPT_HINTS
+          /opt/homebrew/opt/gnu-getopt/bin
+          /usr/local/opt/gnu-getopt/bin
+          /usr/gnu/bin
+          /usr/pkg/bin
+          /usr/local/bin)
+      FIND_PROGRAM(GETOPT
+                   NAMES gnugetopt getopt
+                   HINTS ${GETOPT_HINTS}
+                   PATHS ${TOOL_SEARCH_PATHS})
+      SET(ENHANCED_GETOPT_FOUND FALSE)
+      IF (GETOPT)
+         EXECUTE_PROCESS(COMMAND "${GETOPT}" -T
+                         INPUT_FILE /dev/null
+                         RESULT_VARIABLE GETOPT_TEST_RESULT
+                         OUTPUT_QUIET
+                         ERROR_QUIET
+                         TIMEOUT 5)
+         IF ("${GETOPT_TEST_RESULT}" STREQUAL "4")
+            SET(ENHANCED_GETOPT_FOUND TRUE)
+         ELSE()
+            UNSET(GETOPT CACHE)
+            FIND_PROGRAM(GETOPT
+                         NAMES gnugetopt getopt
+                         PATHS ${GETOPT_HINTS}
+                         NO_DEFAULT_PATH)
+            IF (GETOPT)
+               EXECUTE_PROCESS(COMMAND "${GETOPT}" -T
+                               INPUT_FILE /dev/null
+                               RESULT_VARIABLE GETOPT_TEST_RESULT
+                               OUTPUT_QUIET
+                               ERROR_QUIET
+                               TIMEOUT 5)
+               IF ("${GETOPT_TEST_RESULT}" STREQUAL "4")
+                  SET(ENHANCED_GETOPT_FOUND TRUE)
+               ENDIF()
+            ENDIF()
+         ENDIF()
+      ENDIF()
+      IF (ENHANCED_GETOPT_FOUND)
+         EXECUTE_PROCESS(COMMAND "${GETOPT}" --version
+                         INPUT_FILE /dev/null
+                         OUTPUT_VARIABLE GETOPT_OUTPUT
+                         ERROR_VARIABLE GETOPT_OUTPUT
+                         TIMEOUT 5
+                         OUTPUT_STRIP_TRAILING_WHITESPACE)
+         STRING(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+\\.[0-9]+)" GETOPT_VERSION "${GETOPT_OUTPUT}")
+         IF (NOT GETOPT_VERSION)
+            SET(GETOPT_VERSION "unknown")
+         ENDIF()
+         MESSAGE(STATUS "GNU getopt found: ${GETOPT} (version ${GETOPT_VERSION})")
+      ELSE()
+         UNSET(GETOPT CACHE)
+         MESSAGE(FATAL_ERROR "Cannot find enhanced/GNU getopt! Try:\n"
+                 " * Ubuntu/Debian: sudo apt install -y util-linux\n"
+                 " * Fedora:        sudo dnf install -y util-linux\n"
+                 " * OpenSUSE:      sudo zypper install -y util-linux\n"
+                 " * Alpine:        sudo apk add util-linux-misc\n"
+                 " * FreeBSD:       sudo pkg install -y getopt\n"
+                 " * NetBSD:        sudo pkgin -y install getopt\n"
+                 " * OpenBSD:       sudo pkg_add gnugetopt\n"
+                 " * Solaris:       sudo pkg install shell/gnu-getopt\n"
+                 " * Apple:         brew install gnu-getopt\n"
+                 "If BibTeXConv-ODT is not required, it can be disabled by setting WITH_BIBTEXCONV_ODT=OFF (add -DWITH_BIBTEXCONV_ODT=OFF to CMake options)!")
+      ENDIF()
+
+      # ====== ZIP (required by bibtexconv-odt) =============================
       FIND_PROGRAM(ZIP zip PATHS ${TOOL_SEARCH_PATHS})
       IF (ZIP)
          EXECUTE_PROCESS(COMMAND "${ZIP}" --version
@@ -358,7 +452,7 @@ IF (BUILD_TESTING AND (WITH_BIBTEXCONV OR WITH_BIBTEXCONV_ODT OR WITH_IETF2BIBTE
                  " * OpenBSD:       sudo pkg_add zip\n"
                  " * Solaris:       sudo pkg install compress/zip\n"
                  " * Apple:         brew install zip\n"
-                 "If bibtexconv-odt is not required, it can be disabled by setting WITH_BIBTEXCONV_ODT=OFF (add -DWITH_BIBTEXCONV_ODT=OFF to CMake options)!")
+                 "If BibTeXConv-ODT is not required, it can be disabled by setting WITH_BIBTEXCONV_ODT=OFF (add -DWITH_BIBTEXCONV_ODT=OFF to CMake options)!")
       ENDIF()
    ENDIF()
 
