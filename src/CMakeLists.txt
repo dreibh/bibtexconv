@@ -30,112 +30,100 @@
 
 SET(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-INCLUDE_DIRECTORIES(${OPENSSL_INCLUDE_DIR} ${CURL_INCLUDE_DIRS})
-
-
-#############################################################################
-#### VERSION FILE                                                        ####
-#############################################################################
-
-CONFIGURE_FILE (
-   "${CMAKE_CURRENT_SOURCE_DIR}/package-version.h.in"
-   "${CMAKE_CURRENT_BINARY_DIR}/package-version.h"
-)
-INCLUDE_DIRECTORIES(${CMAKE_CURRENT_BINARY_DIR})
-
 
 #############################################################################
 #### PROGRAMS                                                            ####
 #############################################################################
 
-BISON_TARGET(grammar grammar.yy ${CMAKE_CURRENT_BINARY_DIR}/grammar.cc)
-FLEX_TARGET( scanner scanner.ll ${CMAKE_CURRENT_BINARY_DIR}/scanner.cc)
-ADD_EXECUTABLE(bibtexconv
-   bibtexconv.cc
-   mappings.cc
-   node.cc
-   publicationset.cc
-   stringhandling.cc
-   unification.cc
-   unification.h
-   ${BISON_grammar_OUTPUTS}
-   ${FLEX_scanner_OUTPUTS}
-)
-TARGET_INCLUDE_DIRECTORIES(bibtexconv
-                           PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
-                                   ${CURL_INCLUDE_DIRS}
-                                   ${OPENSSL_INCLUDE_DIR})
-TARGET_LINK_LIBRARIES(bibtexconv
-                      PRIVATE ${OPENSSL_CRYPTO_LIBRARY}
-                              ${CURL_LIBRARIES})
-INSTALL(TARGETS     bibtexconv RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-INSTALL(FILES       bibtexconv.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
-INSTALL(FILES       bibtexconv.bash-completion
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions
-        RENAME      bibtexconv)
+IF (WITH_BIBTEXCONV)
+   CONFIGURE_FILE(
+      "${CMAKE_CURRENT_SOURCE_DIR}/package-version.h.in"
+      "${CMAKE_CURRENT_BINARY_DIR}/package-version.h"
+   )
 
+   BISON_TARGET(grammar grammar.yy ${CMAKE_CURRENT_BINARY_DIR}/grammar.cc)
+   FLEX_TARGET( scanner scanner.ll ${CMAKE_CURRENT_BINARY_DIR}/scanner.cc)
+   ADD_EXECUTABLE(bibtexconv
+      bibtexconv.cc
+      mappings.cc
+      node.cc
+      publicationset.cc
+      stringhandling.cc
+      unification.cc
+      unification.h
+      ${BISON_grammar_OUTPUTS}
+      ${FLEX_scanner_OUTPUTS}
+   )
+   TARGET_INCLUDE_DIRECTORIES(bibtexconv
+                              PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
+                                      ${CMAKE_CURRENT_SOURCE_DIR}
+                                      ${CURL_INCLUDE_DIRS}
+                                      ${OPENSSL_INCLUDE_DIR})
+   TARGET_LINK_LIBRARIES(bibtexconv
+                         PRIVATE ${OPENSSL_CRYPTO_LIBRARY}
+                                 ${CURL_LIBRARIES})
+   INSTALL(TARGETS     bibtexconv RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+   INSTALL(FILES       bibtexconv.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+   INSTALL(FILES       bibtexconv.bash-completion
+           DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions
+           RENAME      bibtexconv)
+ENDIF()
 
-CONFIGURE_FILE(bibtexconv-odt bibtexconv-odt.versioned @ONLY)
-SET_PROPERTY(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES bibtexconv-odt.versioned)
-INSTALL(PROGRAMS    ${CMAKE_CURRENT_BINARY_DIR}/bibtexconv-odt.versioned
-        DESTINATION ${CMAKE_INSTALL_BINDIR}
-        RENAME      bibtexconv-odt)
-INSTALL(FILES       bibtexconv-odt.1
-        DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
-INSTALL(FILES       bibtexconv-odt.bash-completion
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions
-        RENAME      bibtexconv-odt)
+IF (WITH_BIBTEXCONV_ODT)
+   CONFIGURE_FILE(bibtexconv-odt bibtexconv-odt.versioned @ONLY)
+   INSTALL(PROGRAMS    ${CMAKE_CURRENT_BINARY_DIR}/bibtexconv-odt.versioned
+           DESTINATION ${CMAKE_INSTALL_BINDIR}
+           RENAME      bibtexconv-odt)
+   INSTALL(FILES       bibtexconv-odt.1
+           DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+   INSTALL(FILES       bibtexconv-odt.bash-completion
+           DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions
+           RENAME      bibtexconv-odt)
+ENDIF()
 
-
-CONFIGURE_FILE(ietf2bibtex ietf2bibtex.versioned @ONLY)
-SET_PROPERTY(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES ietf2bibtex.versioned)
-INSTALL(PROGRAMS    ${CMAKE_CURRENT_BINARY_DIR}/ietf2bibtex.versioned
-        DESTINATION ${CMAKE_INSTALL_BINDIR}
-        RENAME      ietf2bibtex)
-INSTALL(FILES       ietf2bibtex.1
-        DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
-INSTALL(FILES       ietf2bibtex.bash-completion
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions
-        RENAME      ietf2bibtex)
-
-
-# TEST ONLY:
-# ADD_EXECUTABLE(t1 t1.cc mappings.cc stringhandling.cc)
+IF (WITH_IETF2BIBTEX)
+   CONFIGURE_FILE(ietf2bibtex ietf2bibtex.versioned @ONLY)
+   INSTALL(PROGRAMS    ${CMAKE_CURRENT_BINARY_DIR}/ietf2bibtex.versioned
+           DESTINATION ${CMAKE_INSTALL_BINDIR}
+           RENAME      ietf2bibtex)
+   INSTALL(FILES       ietf2bibtex.1
+           DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+   INSTALL(FILES       ietf2bibtex.bash-completion
+           DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions
+           RENAME      ietf2bibtex)
+ENDIF()
 
 
 #############################################################################
 #### EXAMPLES                                                            ####
 #############################################################################
 
-INSTALL(FILES authors-fix.list
-              authors.list
-              ExampleReferences.bib
-              odt-example.export
-              ODT-Template.odt
-              publication-list-treeview.js
-              RSerPool.bib
-              text-example.export
-              web-example1.export
-              web-example2.export
-              web-rserpool.export
-              yaml-example.export
-              md-example.export
-        DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
-INSTALL(PROGRAMS get-author-url
-        DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
+IF (WITH_EXAMPLES)
+   INSTALL(FILES authors-fix.list
+                 authors.list
+                 ExampleReferences.bib
+                 odt-example.export
+                 ODT-Template.odt
+                 publication-list-treeview.js
+                 RSerPool.bib
+                 text-example.export
+                 web-example1.export
+                 web-example2.export
+                 web-rserpool.export
+                 yaml-example.export
+                 md-example.export
+           DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
+   INSTALL(PROGRAMS get-author-url
+           DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
 
-
-#############################################################################
-#### SUBDIRECTORIES                                                      ####
-#############################################################################
-
-ADD_SUBDIRECTORY(Images)
+   ADD_SUBDIRECTORY(Images)
+ENDIF()
 
 
 #############################################################################
 #### TESTING                                                             ####
 #############################################################################
 
-IF (BUILD_TESTING)
+IF (BUILD_TESTING AND (WITH_BIBTEXCONV OR WITH_BIBTEXCONV_ODT OR WITH_IETF2BIBTEX))
    ADD_SUBDIRECTORY(tests)
 ENDIF()

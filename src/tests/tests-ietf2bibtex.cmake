@@ -181,6 +181,27 @@ ADD_CLI_TEST(
 )
 
 # ====== Offline RFC parsing, categories, abstract cleanup & authors-fix ====
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_3
+         "$<TARGET_FILE:bibtexconv>" "OfflineRFCs.bib"
+         "--export-to-bibtex=OfflineRFCsChecked.bib"
+         "--export-to-separate-xmls=offline-rfc."
+         --non-interactive
+      XMLLINT_FILES
+         "offline-rfc.RFC9001.xml"
+         "offline-rfc.RFC793.xml"
+         "offline-rfc.RFC9003.xml"
+   )
+   SET(IETF_EXTRA_FILES
+      "OfflineRFCsChecked.bib"
+      "offline-rfc.RFC9001.xml"
+      "offline-rfc.RFC793.xml"
+      "offline-rfc.RFC9003.xml"
+   )
+ENDIF()
 ADD_CLI_TEST(
    NAME   ietf2bibtex-offline-rfc-categories-abstract-and-authors-fix
    LABELS ietf2bibtex
@@ -282,10 +303,6 @@ put(
                   -n -a "custom-fix.list" -q -w
                   -- draft-ietf-rserpool-arch rfc9001 RFC793 RFC9003
    OUTPUT_FILE_2  "OfflineRFCs.bib"
-   COMMAND_3      "$<TARGET_FILE:bibtexconv>" "OfflineRFCs.bib"
-                  "--export-to-bibtex=OfflineRFCsChecked.bib"
-                  "--export-to-separate-xmls=offline-rfc."
-                  --non-interactive
    STDERR_REGEX
       "NOTE: draft-ietf-rserpool-arch is blacklisted"
       "Using cached https://bib\\.ietf\\.org/public/rfc/bibxml/reference\\.RFC\\.9001\\.xml"
@@ -297,14 +314,7 @@ put(
       "WARNING: Unable to find date of document RFC9003!"
    EXPECTED_FILES
       "OfflineRFCs.bib"
-      "OfflineRFCsChecked.bib"
-      "offline-rfc.RFC9001.xml"
-      "offline-rfc.RFC793.xml"
-      "offline-rfc.RFC9003.xml"
-   XMLLINT_FILES
-      "offline-rfc.RFC9001.xml"
-      "offline-rfc.RFC793.xml"
-      "offline-rfc.RFC9003.xml"
+      ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "OfflineRFCs.bib" "author = \"Alice M\\. Wonder and Bob\\. Builder and Carol D\\. Example\""
       "OfflineRFCs.bib" "title = \"\\{QUIC~\\(Transport\\) -- Security\\}\",\n\ttype = \"Standards Track RFC\""
@@ -316,9 +326,21 @@ put(
       "OfflineRFCs.bib" "title = \"\\{Undated Text Header RFC\\}\",\n\ttype = \"Informational RFC\""
    FILE_NOT_REGEX_CHECKS
       "OfflineRFCs.bib" "STANDARDS-TRACK"
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Offline Internet-Draft resolution, TOC skip & Latin-1 authors ======
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_3
+         "$<TARGET_FILE:bibtexconv>" "OfflineDrafts.bib"
+         "--export-to-bibtex=OfflineDraftsChecked.bib"
+         --non-interactive
+   )
+   SET(IETF_EXTRA_FILES "OfflineDraftsChecked.bib")
+ENDIF()
 ADD_CLI_TEST(
    NAME   ietf2bibtex-offline-internet-drafts-and-authors-section
    LABELS ietf2bibtex
@@ -396,15 +418,12 @@ put(
    COMMAND_2      "${TEST_BIN_DIR}/ietf2bibtex" -w -n
                   draft-smith-ind-test draft-ietf-example-wg-02
    OUTPUT_FILE_2  "OfflineDrafts.bib"
-   COMMAND_3      "$<TARGET_FILE:bibtexconv>" "OfflineDrafts.bib"
-                  "--export-to-bibtex=OfflineDraftsChecked.bib"
-                  --non-interactive
    STDERR_REGEX
       "Latest version of draft-smith-ind-test is 04 => draft-smith-ind-test-04"
       "Fix: Year 2024 -> 2025"
       "Fix: Month 2 -> 3"
       "Fix: Day 10 -> 15"
-   EXPECTED_FILES "OfflineDrafts.bib" "OfflineDraftsChecked.bib"
+   EXPECTED_FILES "OfflineDrafts.bib" ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "OfflineDrafts.bib" "@TechReport\\{ draft-smith-ind-test,"
       "OfflineDrafts.bib" "author = \"John M\\. Smith and Madonna and Arthur Brian Extra\""
@@ -417,6 +436,7 @@ put(
    FILE_NOT_REGEX_CHECKS
       "OfflineDrafts.bib" "WrongFromTOC"
       "OfflineDrafts.bib" "IgnoredAfterEndOfSection"
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Offline XML error diagnostics (corrupt, no authors, '@' in author) =
@@ -541,20 +561,29 @@ sys.exit(subprocess.call([sys.argv[1],'-w','-q','-a','not-a-fix-file.dir','draft
 )
 
 # ====== Online RFC 5351 retrieval without authors-fix file =================
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_2
+         "$<TARGET_FILE:bibtexconv>" "RFC5351.bib"
+         "--export-to-separate-xmls=reference." --non-interactive
+      XMLLINT_FILES "reference.RFC5351.xml"
+   )
+   SET(IETF_EXTRA_FILES "reference.RFC5351.xml")
+ENDIF()
 ADD_CLI_TEST(
    NAME              ietf2bibtex-network-rfc5351-no-fix
    LABELS            ietf2bibtex network
    RESOURCE_LOCK     ietf2bibtex-cache
    COMMAND           "${TEST_BIN_DIR}/ietf2bibtex" --quiet --no-authors-fix-file RFC5351
    OUTPUT_FILE       "RFC5351.bib"
-   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "RFC5351.bib"
-                     "--export-to-separate-xmls=reference." --non-interactive
-   EXPECTED_FILES    "RFC5351.bib" "reference.RFC5351.xml"
-   XMLLINT_FILES     "reference.RFC5351.xml"
+   EXPECTED_FILES    "RFC5351.bib" ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "RFC5351.bib" "@TechReport\\{[ \t]*RFC5351,"
       "RFC5351.bib" "issn[ \t]*=[ \t]*\"2070-1721\""
       "RFC5351.bib" "institution[ \t]*=[ \t]*\"IETF\""
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Online quiet mode (-q) suppresses progress messages ================
@@ -569,6 +598,16 @@ ADD_CLI_TEST(
 )
 
 # ====== Online RFC 5351 retrieval with explicit --authors-fix-file =========
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_2
+         "$<TARGET_FILE:bibtexconv>" "RFC5351-fixed.bib"
+         "--export-to-bibtex=RFC5351-reexported.bib" --non-interactive
+   )
+   SET(IETF_EXTRA_FILES "RFC5351-reexported.bib")
+ENDIF()
 ADD_CLI_TEST(
    NAME              ietf2bibtex-network-rfc5351-authors-fix
    LABELS            ietf2bibtex network
@@ -577,13 +616,22 @@ ADD_CLI_TEST(
                      --authors-fix-file "${EXAMPLES_DIR}/authors-fix.list"
                      RFC5351
    OUTPUT_FILE       "RFC5351-fixed.bib"
-   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "RFC5351-fixed.bib"
-                     "--export-to-bibtex=RFC5351-reexported.bib" --non-interactive
    STDERR_REGEX      "NOTE: Using authors fix file"
-   EXPECTED_FILES    "RFC5351-fixed.bib" "RFC5351-reexported.bib"
+   EXPECTED_FILES    "RFC5351-fixed.bib" ${IETF_EXTRA_FILES}
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Online default authors-fix.list auto-discovery in working dir ======
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_2
+         "$<TARGET_FILE:bibtexconv>" "RFC5351-cwd.bib"
+         "--export-to-bibtex=RFC5351-cwd-checked.bib" --non-interactive
+   )
+   SET(IETF_EXTRA_FILES "RFC5351-cwd-checked.bib")
+ENDIF()
 ADD_CLI_TEST(
    NAME              ietf2bibtex-network-default-cwd-authors-fix
    LABELS            ietf2bibtex network
@@ -592,17 +640,26 @@ ADD_CLI_TEST(
    RENAME_FILES      "CustomAuthorsFix.list" "authors-fix.list"
    COMMAND           "${TEST_BIN_DIR}/ietf2bibtex" -w RFC5351
    OUTPUT_FILE       "RFC5351-cwd.bib"
-   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "RFC5351-cwd.bib"
-                     "--export-to-bibtex=RFC5351-cwd-checked.bib" --non-interactive
    STDERR_REGEX
       "NOTE: Using authors fix file authors-fix.list"
       "Fix\\(authors-fix\\.list\\):"
-   EXPECTED_FILES    "RFC5351-cwd.bib" "RFC5351-cwd-checked.bib"
+   EXPECTED_FILES    "RFC5351-cwd.bib" ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "RFC5351-cwd.bib" "Dreibholz-CustomUTF8"
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Online multiple RFC arguments (mixed case rfc5351 & RFC5352) =======
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_2
+         "$<TARGET_FILE:bibtexconv>" "MultiRFC.bib"
+         "--export-to-bibtex=MultiRFC-checked.bib" --non-interactive
+   )
+   SET(IETF_EXTRA_FILES "MultiRFC-checked.bib")
+ENDIF()
 ADD_CLI_TEST(
    NAME              ietf2bibtex-network-multiple-rfcs
    LABELS            ietf2bibtex network
@@ -611,15 +668,24 @@ ADD_CLI_TEST(
                      --authors-fix-file "${EXAMPLES_DIR}/authors-fix.list"
                      rfc5351 RFC5352
    OUTPUT_FILE       "MultiRFC.bib"
-   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "MultiRFC.bib"
-                     "--export-to-bibtex=MultiRFC-checked.bib" --non-interactive
-   EXPECTED_FILES    "MultiRFC.bib" "MultiRFC-checked.bib"
+   EXPECTED_FILES    "MultiRFC.bib" ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "MultiRFC.bib" "@TechReport\\{[ \t]*RFC5351,"
       "MultiRFC.bib" "@TechReport\\{[ \t]*RFC5352,"
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Online unversioned Internet-Draft retrieval ========================
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_2
+         "$<TARGET_FILE:bibtexconv>" "Draft.bib"
+         "--export-to-bibtex=Draft-checked.bib" --non-interactive
+   )
+   SET(IETF_EXTRA_FILES "Draft-checked.bib")
+ENDIF()
 ADD_CLI_TEST(
    NAME              ietf2bibtex-network-internet-draft
    LABELS            ietf2bibtex network
@@ -628,15 +694,24 @@ ADD_CLI_TEST(
                      --authors-fix-file "${EXAMPLES_DIR}/authors-fix.list"
                      draft-dreibholz-rserpool-delay
    OUTPUT_FILE       "Draft.bib"
-   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "Draft.bib"
-                     "--export-to-bibtex=Draft-checked.bib" --non-interactive
-   EXPECTED_FILES    "Draft.bib" "Draft-checked.bib"
+   EXPECTED_FILES    "Draft.bib" ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "Draft.bib" "@TechReport\\{[ \t]*draft-dreibholz-rserpool-delay"
       "Draft.bib" "type[ \t]*=[ \t]*\"Internet Draft\""
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Online versioned Internet-Draft (-00) retrieval ====================
+SET(IETF_EXTRA_ARGS)
+SET(IETF_EXTRA_FILES)
+IF (WITH_BIBTEXCONV)
+   LIST(APPEND IETF_EXTRA_ARGS
+      COMMAND_2
+         "$<TARGET_FILE:bibtexconv>" "Draft00.bib"
+         "--export-to-bibtex=Draft00-checked.bib" --non-interactive
+   )
+   SET(IETF_EXTRA_FILES "Draft00-checked.bib")
+ENDIF()
 ADD_CLI_TEST(
    NAME              ietf2bibtex-network-versioned-internet-draft
    LABELS            ietf2bibtex network
@@ -645,12 +720,11 @@ ADD_CLI_TEST(
                      -a "${EXAMPLES_DIR}/authors-fix.list"
                      draft-dreibholz-rserpool-delay-00
    OUTPUT_FILE       "Draft00.bib"
-   COMMAND_2         "$<TARGET_FILE:bibtexconv>" "Draft00.bib"
-                     "--export-to-bibtex=Draft00-checked.bib" --non-interactive
-   EXPECTED_FILES    "Draft00.bib" "Draft00-checked.bib"
+   EXPECTED_FILES    "Draft00.bib" ${IETF_EXTRA_FILES}
    FILE_REGEX_CHECKS
       "Draft00.bib" "@TechReport\\{[ \t]*draft-dreibholz-rserpool-delay-00,"
       "Draft00.bib" "type[ \t]*=[ \t]*\"Internet Draft\""
+   ${IETF_EXTRA_ARGS}
 )
 
 # ====== Online nonexistent versioned Internet-Draft error ==================
@@ -675,3 +749,6 @@ ADD_CLI_TEST(
    EXPECTED_EXIT NONZERO
    STDERR_REGEX  "ERROR: Unable to load authors fix file"
 )
+
+UNSET(IETF_EXTRA_ARGS)
+UNSET(IETF_EXTRA_FILES)

@@ -46,17 +46,32 @@ FILE(REMOVE
    "${TEST_BIN_DIR}/ietf2bibtex"
    "${TEST_BIN_DIR}/get-author-url"
 )
-FILE(COPY
-   "${CMAKE_BINARY_DIR}/src/bibtexconv-odt.versioned"
-   "${CMAKE_BINARY_DIR}/src/ietf2bibtex.versioned"
-   "${EXAMPLES_DIR}/get-author-url"
-   DESTINATION "${TEST_BIN_DIR}"
-   FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
-                    GROUP_READ GROUP_EXECUTE
-                    WORLD_READ WORLD_EXECUTE
-)
-FILE(RENAME "${TEST_BIN_DIR}/bibtexconv-odt.versioned" "${TEST_BIN_DIR}/bibtexconv-odt")
-FILE(RENAME "${TEST_BIN_DIR}/ietf2bibtex.versioned"    "${TEST_BIN_DIR}/ietf2bibtex")
+IF (WITH_BIBTEXCONV)
+   FILE(COPY "${EXAMPLES_DIR}/get-author-url"
+      DESTINATION "${TEST_BIN_DIR}"
+      FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                       GROUP_READ GROUP_EXECUTE
+                       WORLD_READ WORLD_EXECUTE
+   )
+ENDIF()
+IF (WITH_BIBTEXCONV_ODT)
+   FILE(COPY "${CMAKE_BINARY_DIR}/src/bibtexconv-odt.versioned"
+      DESTINATION "${TEST_BIN_DIR}"
+      FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                       GROUP_READ GROUP_EXECUTE
+                       WORLD_READ WORLD_EXECUTE
+   )
+   FILE(RENAME "${TEST_BIN_DIR}/bibtexconv-odt.versioned" "${TEST_BIN_DIR}/bibtexconv-odt")
+ENDIF()
+IF (WITH_IETF2BIBTEX)
+   FILE(COPY "${CMAKE_BINARY_DIR}/src/ietf2bibtex.versioned"
+      DESTINATION "${TEST_BIN_DIR}"
+      FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                       GROUP_READ GROUP_EXECUTE
+                       WORLD_READ WORLD_EXECUTE
+   )
+   FILE(RENAME "${TEST_BIN_DIR}/ietf2bibtex.versioned" "${TEST_BIN_DIR}/ietf2bibtex")
+ENDIF()
 
 
 #############################################################################
@@ -194,12 +209,20 @@ FUNCTION(ADD_CLI_TEST)
 
    FILE(GENERATE OUTPUT "${CONFIG_FILE}" CONTENT "${CFG}")
 
+   IF (WITH_BIBTEXCONV)
+      SET(BIBTEXCONV_BIN_ARG "-DBIBTEXCONV_BIN=$<TARGET_FILE:bibtexconv>")
+      SET(BIBTEXCONV_DIR_ARG "-DBIBTEXCONV_DIR=$<TARGET_FILE_DIR:bibtexconv>")
+   ELSE()
+      SET(BIBTEXCONV_BIN_ARG "-DBIBTEXCONV_BIN=")
+      SET(BIBTEXCONV_DIR_ARG "-DBIBTEXCONV_DIR=${TEST_BIN_DIR}")
+   ENDIF()
+
    ADD_TEST(
       NAME "${ARG_NAME}"
       COMMAND "${CMAKE_COMMAND}"
          "-DTEST_CONFIG=${CONFIG_FILE}"
-         "-DBIBTEXCONV_BIN=$<TARGET_FILE:bibtexconv>"
-         "-DBIBTEXCONV_DIR=$<TARGET_FILE_DIR:bibtexconv>"
+         "${BIBTEXCONV_BIN_ARG}"
+         "${BIBTEXCONV_DIR_ARG}"
          -P "${CMAKE_CURRENT_SOURCE_DIR}/run-test.cmake"
    )
 
@@ -220,6 +243,12 @@ ENDFUNCTION()
 #### PER-PROGRAM TEST SUITES                                             ####
 #############################################################################
 
-INCLUDE("${CMAKE_CURRENT_SOURCE_DIR}/tests-bibtexconv.cmake")
-INCLUDE("${CMAKE_CURRENT_SOURCE_DIR}/tests-bibtexconv-odt.cmake")
-INCLUDE("${CMAKE_CURRENT_SOURCE_DIR}/tests-ietf2bibtex.cmake")
+IF (WITH_BIBTEXCONV)
+   INCLUDE("${CMAKE_CURRENT_SOURCE_DIR}/tests-bibtexconv.cmake")
+ENDIF()
+IF (WITH_BIBTEXCONV_ODT)
+   INCLUDE("${CMAKE_CURRENT_SOURCE_DIR}/tests-bibtexconv-odt.cmake")
+ENDIF()
+IF (WITH_IETF2BIBTEX)
+   INCLUDE("${CMAKE_CURRENT_SOURCE_DIR}/tests-ietf2bibtex.cmake")
+ENDIF()

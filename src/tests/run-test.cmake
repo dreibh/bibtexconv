@@ -35,10 +35,12 @@ ENDIF()
 IF (NOT DEFINED BIBTEXCONV_DIR)
    MESSAGE(FATAL_ERROR "BIBTEXCONV_DIR is not defined!")
 ENDIF()
-IF (NOT DEFINED BIBTEXCONV_BIN OR NOT EXISTS "${BIBTEXCONV_BIN}")
-   MESSAGE(FATAL_ERROR
-      "bibtexconv binary not found at '${BIBTEXCONV_BIN}'! "
-      "Build the project first (e.g. 'cmake --build .') before running ctest.")
+IF (DEFINED BIBTEXCONV_BIN AND NOT "${BIBTEXCONV_BIN}" STREQUAL "")
+   IF (NOT EXISTS "${BIBTEXCONV_BIN}")
+      MESSAGE(FATAL_ERROR
+         "bibtexconv binary not found at '${BIBTEXCONV_BIN}'! "
+         "Build the project first (e.g. 'cmake --build .') before running ctest.")
+   ENDIF()
 ENDIF()
 
 INCLUDE("${TEST_CONFIG}")
@@ -77,7 +79,11 @@ FOREACH(SUBDIR IN LISTS MAKE_DIRS)
    FILE(MAKE_DIRECTORY "${WORK_DIR}/${SUBDIR}")
 ENDFOREACH()
 
-SET(ENV{PATH}        "${TEST_BIN_DIR}:${BIBTEXCONV_DIR}:${WORK_DIR}:$ENV{PATH}")
+SET(TEST_PATH "${TEST_BIN_DIR}")
+IF (NOT "${BIBTEXCONV_DIR}" STREQUAL "" AND NOT "${BIBTEXCONV_DIR}" STREQUAL "${TEST_BIN_DIR}")
+   SET(TEST_PATH "${TEST_PATH}:${BIBTEXCONV_DIR}")
+ENDIF()
+SET(ENV{PATH}        "${TEST_PATH}:${WORK_DIR}:$ENV{PATH}")
 SET(ENV{TMPDIR}      "${WORK_DIR}/tmp")
 SET(ENV{LC_MESSAGES} "C")
 SET(ENV{NO_PROXY}    "127.0.0.1,localhost")
@@ -121,14 +127,14 @@ ENDIF()
 # ====== Stage, configure, rename & concatenate input fixtures ==============
 FOREACH(SRC_FILE IN LISTS STAGE_FILES)
    IF (NOT EXISTS "${SRC_FILE}")
-      MESSAGE(FATAL_ERROR "[${TEST_NAME}] Missing staged file: ${SRC_FILE}")
+      MESSAGE(FATAL_ERROR "[${TEST_NAME}] Missing staged file:${SRC_FILE}")
    ENDIF()
    FILE(COPY "${SRC_FILE}" DESTINATION "${WORK_DIR}")
 ENDFOREACH()
 
 FOREACH(SRC_TEMPLATE IN LISTS CONFIGURE_FILES)
    IF (NOT EXISTS "${SRC_TEMPLATE}")
-      MESSAGE(FATAL_ERROR "[${TEST_NAME}] Missing template file: ${SRC_TEMPLATE}")
+      MESSAGE(FATAL_ERROR "[${TEST_NAME}] Missing template file:${SRC_TEMPLATE}")
    ENDIF()
    GET_FILENAME_COMPONENT(TPL_NAME "${SRC_TEMPLATE}" NAME)
    STRING(REGEX REPLACE "\\.in$" "" OUT_NAME "${TPL_NAME}")
@@ -198,7 +204,7 @@ FUNCTION(RUN_COMMAND_STEP STEP_LABEL CMD_VAR IN_FILE OUT_FILE EXP_EXIT OUT_STDOU
       LIST(APPEND EXEC_ARGS OUTPUT_VARIABLE STEP_OUT)
    ENDIF()
 
-   MESSAGE(STATUS "[${TEST_NAME}] ${STEP_LABEL}: ${${CMD_VAR}}")
+   MESSAGE(STATUS "[${TEST_NAME}]${STEP_LABEL}: ${${CMD_VAR}}")
    EXECUTE_PROCESS(${EXEC_ARGS})
 
    # Reject signal deaths (e.g. "Segmentation fault") even when NONZERO is expected:
@@ -210,7 +216,7 @@ FUNCTION(RUN_COMMAND_STEP STEP_LABEL CMD_VAR IN_FILE OUT_FILE EXP_EXIT OUT_STDOU
 
    # Respect helper skip signal (exit 77):
    IF (STEP_RES EQUAL 77)
-      MESSAGE(STATUS "[${TEST_NAME}] ${STEP_LABEL} skipped (exit 77): ${STEP_ERR}")
+      MESSAGE(STATUS "[${TEST_NAME}] ${STEP_LABEL} skipped (exit 77):${STEP_ERR}")
       SET(TEST_SKIPPED TRUE PARENT_SCOPE)
       RETURN()
    ENDIF()
@@ -218,13 +224,13 @@ FUNCTION(RUN_COMMAND_STEP STEP_LABEL CMD_VAR IN_FILE OUT_FILE EXP_EXIT OUT_STDOU
    IF ("${EXP_EXIT}" STREQUAL "NONZERO")
       IF (STEP_RES EQUAL 0)
          MESSAGE(FATAL_ERROR
-            "[${TEST_NAME}] ${STEP_LABEL} exited with 0, expected non-zero!\n"
+            "[${TEST_NAME}]${STEP_LABEL} exited with 0, expected non-zero!\n"
             "STDOUT:\n${STEP_OUT}\nSTDERR:\n${STEP_ERR}")
       ENDIF()
    ELSE()
       IF (NOT STEP_RES EQUAL EXP_EXIT)
          MESSAGE(FATAL_ERROR
-            "[${TEST_NAME}] ${STEP_LABEL} exited with ${STEP_RES}, expected ${EXP_EXIT}!\n"
+            "[${TEST_NAME}]${STEP_LABEL} exited with ${STEP_RES}, expected${EXP_EXIT}!\n"
             "STDOUT:\n${STEP_OUT}\nSTDERR:\n${STEP_ERR}")
       ENDIF()
    ENDIF()
@@ -513,6 +519,9 @@ ENDIF()
 
 # ====== Validate XML / XHTML files with xmllint ============================
 FOREACH(REL_XML IN LISTS XMLLINT_FILES)
+   IF (NOT DEFINED XMLLINT OR "${XMLLINT}" STREQUAL "")
+      MESSAGE(FATAL_ERROR "[${TEST_NAME}] XMLLINT is required for XMLLINT_FILES, but was not configured!")
+   ENDIF()
    RESOLVE_WORK_PATH(XML_PATH "${REL_XML}")
    IF (NOT EXISTS "${XML_PATH}")
       MESSAGE(FATAL_ERROR "[${TEST_NAME}] XML file does not exist: ${XML_PATH}")
@@ -532,6 +541,9 @@ ENDFOREACH()
 # ====== Evaluate positive & negative XPath assertions ======================
 LIST(LENGTH XPATH_CHECKS XPATH_LEN)
 IF (XPATH_LEN GREATER 0)
+   IF (NOT DEFINED XMLLINT OR "${XMLLINT}" STREQUAL "")
+      MESSAGE(FATAL_ERROR "[${TEST_NAME}] XMLLINT is required for XPATH_CHECKS, but was not configured!")
+   ENDIF()
    ASSERT_EVEN_LIST("XPATH_CHECKS" "${XPATH_LEN}")
    MATH(EXPR XPATH_LAST "${XPATH_LEN} - 1")
    FOREACH(IDX RANGE 0 ${XPATH_LAST} 2)
@@ -559,6 +571,9 @@ ENDIF()
 
 LIST(LENGTH XPATH_NOT_CHECKS XPATH_NOT_LEN)
 IF (XPATH_NOT_LEN GREATER 0)
+   IF (NOT DEFINED XMLLINT OR "${XMLLINT}" STREQUAL "")
+      MESSAGE(FATAL_ERROR "[${TEST_NAME}] XMLLINT is required for XPATH_NOT_CHECKS, but was not configured!")
+   ENDIF()
    ASSERT_EVEN_LIST("XPATH_NOT_CHECKS" "${XPATH_NOT_LEN}")
    MATH(EXPR XPATH_NOT_LAST "${XPATH_NOT_LEN} - 1")
    FOREACH(IDX RANGE 0 ${XPATH_NOT_LAST} 2)
