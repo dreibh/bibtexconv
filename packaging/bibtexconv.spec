@@ -19,9 +19,11 @@ BuildRequires: libxml2
 BuildRequires: openssl-devel
 BuildRequires: poppler-utils
 BuildRequires: python3
+BuildRequires: util-linux
 BuildRequires: zip
 Requires: file
 Requires: poppler-utils
+Requires: util-linux
 Requires: zip
 
 %description
