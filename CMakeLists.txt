@@ -10,7 +10,7 @@
 # ==========================================================================
 #
 # BibTeX Converter
-# Copyright (C) 2010-2026 by Thomas Dreibholz
+# Copyright (C) 2010-2027 by Thomas Dreibholz
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -38,7 +38,7 @@ PROJECT(bibtexconv
         HOMEPAGE_URL "https://www.nntb.no/~dreibh/bibtexconv")
 SET(PROJECT_SOURCE_URL     "https://github.com/dreibh/bibtexconv")
 SET(PROJECT_BUGTRACKER_URL "https://github.com/dreibh/bibtexconv/issues")
-SET(PROJECT_COPYRIGHT      "Copyright (C) 2010-2026 by Thomas Dreibholz")
+SET(PROJECT_COPYRIGHT      "Copyright (C) 2010-2027 by Thomas Dreibholz")
 
 
 #############################################################################
