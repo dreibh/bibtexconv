@@ -1,3 +1,10 @@
+bibtexconv (2.2.7-1ubuntu1) trixie; urgency=medium
+
+  * New upstream release.
+  * debian/watch: upgrade to version 5.
+
+ -- Thomas Dreibholz <dreibh@simula.no>  Sat, 12 Dec 2026 22:28:39 +0100
+
 bibtexconv (2.2.6-1ubuntu1) trixie; urgency=medium
 
   * New upstream release.
